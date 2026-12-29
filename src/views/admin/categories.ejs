@@ -1,0 +1,56 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <h1 class="h3 fw-bold mb-3">Item Categories (<%= categories.length %>)</h1>
+
+        <form action="/admin/categories" method="POST" class="lf-card p-3 mb-4">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <h2 class="h6 fw-bold mb-2">Add New Category</h2>
+          <div class="row g-2">
+            <div class="col-md-3"><input type="text" name="name" class="form-control form-control-sm" placeholder="Name (English)" required></div>
+            <div class="col-md-3"><input type="text" name="name_bn" class="form-control form-control-sm" placeholder="নাম (বাংলা)"></div>
+            <div class="col-md-2"><input type="text" name="icon" class="form-control form-control-sm" placeholder="bi-box-seam" value="bi-box-seam"></div>
+            <div class="col-md-2"><input type="number" name="sort_order" class="form-control form-control-sm" placeholder="Order" value="20"></div>
+            <div class="col-md-2 d-grid"><button type="submit" class="btn btn-lf-primary btn-sm">Add</button></div>
+          </div>
+        </form>
+
+        <div class="lf-card p-3">
+          <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Categories list">
+            <table class="table table-sm align-middle small mb-0">
+              <thead><tr><th>Name</th><th>Bangla</th><th>Icon</th><th>Status</th><th>Update</th></tr></thead>
+              <tbody>
+                <% categories.forEach((c) => { %>
+                  <tr>
+                    <td class="fw-semibold"><%= c.name %></td>
+                    <td><%= c.name_bn || '—' %></td>
+                    <td><i class="bi <%= c.icon %> me-1"></i><code><%= c.icon %></code></td>
+                    <td><span class="badge <%= c.is_active ? 'bg-success' : 'bg-secondary' %>"><%= c.is_active ? 'Active' : 'Inactive' %></span></td>
+                    <td>
+                      <form action="/admin/categories" method="POST" class="d-flex gap-1">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="id" value="<%= c.id %>">
+                        <input type="hidden" name="name" value="<%= c.name %>">
+                        <input type="hidden" name="name_bn" value="<%= c.name_bn || '' %>">
+                        <input type="hidden" name="icon" value="<%= c.icon %>">
+                        <input type="hidden" name="sort_order" value="<%= c.sort_order %>">
+                        <input type="hidden" name="is_active" value="<%= c.is_active ? '0' : '1' %>">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm"><%= c.is_active ? 'Deactivate' : 'Activate' %></button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

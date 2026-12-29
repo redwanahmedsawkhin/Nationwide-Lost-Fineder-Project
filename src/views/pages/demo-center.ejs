@@ -1,0 +1,137 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h1 class="h2 fw-bold mb-1">AI Matching &amp; Workflow Overview</h1>
+        <p class="small text-muted mb-0">Administrative overview of active Lost &amp; Found reports, local AI matching intelligence, and ownership claim workflows.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="/admin" class="btn btn-outline-secondary btn-sm"><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Admin Dashboard</a>
+        <a href="/admin/ai" class="btn btn-lf-primary btn-sm"><i class="bi bi-cpu me-1" aria-hidden="true"></i>AI Insights</a>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="lf-card p-3 h-100">
+          <div class="small text-muted">Lost / Found Reports</div>
+          <div class="fs-4 fw-bold"><%= status.demoLost %> / <%= status.demoFound %></div>
+          <div class="text-muted" style="font-size: 0.75rem;">Active Users: <%= status.demoUsers %></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="lf-card p-3 h-100">
+          <div class="small text-muted">Computed AI Matches</div>
+          <div class="fs-4 fw-bold text-success"><%= status.demoMatches %></div>
+          <div class="text-muted" style="font-size: 0.75rem;">Local ONNX &amp; pHash inference</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="lf-card p-3 h-100">
+          <div class="small text-muted">Active Direct Claims</div>
+          <div class="fs-4 fw-bold text-primary"><%= status.demoClaims %></div>
+          <div class="text-muted" style="font-size: 0.75rem;">Pending human verification</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="lf-card p-3 h-100">
+          <div class="small text-muted">Local AI Runtime Status</div>
+          <div class="fs-6 fw-bold mt-1">
+            <span class="badge <%= aiHealth.models.text_embedding.status === 'ready' ? 'bg-success' : 'bg-warning text-dark' %>">Text: <%= aiHealth.models.text_embedding.status %></span>
+            <span class="badge <%= aiHealth.models.image_embedding.status === 'ready' ? 'bg-success' : 'bg-warning text-dark' %>">CLIP: <%= aiHealth.models.image_embedding.status %></span>
+          </div>
+          <div class="text-muted mt-1" style="font-size: 0.75rem;">Offline CPU &bull; pHash: <%= aiHealth.models.phash_dct.status %></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lf-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-1"><i class="bi bi-stars me-1 text-success" aria-hidden="true"></i>Key Matching &amp; Claim Scenarios</h2>
+      <p class="small text-muted mb-3">All match scores and explanations below were computed by the local multilingual AI and image matching engine.</p>
+      <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Matching and claim overview">
+        <table class="table table-sm small align-middle mb-0">
+          <thead><tr><th>Case Group</th><th>Lost / Found Links</th><th>Local AI Result</th><th>Action</th></tr></thead>
+          <tbody>
+            <% scenarios.forEach((sc) => { %>
+              <tr>
+                <td>
+                  <span class="badge bg-primary me-1">Case <%= sc.code %></span>
+                  <div class="fw-semibold mt-1"><%= sc.title %></div>
+                  <div class="text-muted"><%= sc.expected %></div>
+                </td>
+                <td>
+                  <% if (sc.lost) { %>
+                    <div><span class="badge lf-type-badge-lost me-1">LOST</span> <a href="/lost/<%= sc.lost.id %>"><%= sc.lost.item_name %> (<%= sc.lost.case_id %>)</a></div>
+                  <% } %>
+                  <% if (sc.found) { %>
+                    <div class="mt-1"><span class="badge lf-type-badge-found me-1">FOUND</span> <a href="/found/<%= sc.found.id %>"><%= sc.found.item_name %> (<%= sc.found.case_id %>)</a></div>
+                  <% } %>
+                </td>
+                <td>
+                  <% if (sc.match) { %>
+                    <div class="fw-bold"><%= Math.round(sc.match.match_score) %>% (<%= humanStatus(sc.match.match_classification) %>)</div>
+                    <div class="text-muted">
+                      <% if (sc.match.semantic_score !== null) { %>Text: <%= Math.round(sc.match.semantic_score) %>% <% } %>
+                      <% if (sc.match.visual_score !== null) { %>&bull; Visual: <%= Math.round(sc.match.visual_score) %>% <% } %>
+                      &bull; Mode: <%= humanStatus(sc.match.matching_engine_mode) %>
+                    </div>
+                  <% } else if (sc.claim) { %>
+                    <div class="fw-bold"><%= sc.claim.claim_code %> (<%= humanClaimType(sc.claim.claim_type) %>)</div>
+                    <span class="badge <%= statusBadgeClass(sc.claim.claim_status) %>"><%= humanStatus(sc.claim.claim_status) %></span>
+                  <% } else if (sc.code === 'D') { %>
+                    <span class="badge bg-secondary">No Match</span>
+                  <% } else { %>
+                    <span class="text-muted">Pending</span>
+                  <% } %>
+                </td>
+                <td class="text-end text-nowrap">
+                  <% if (sc.match) { %>
+                    <a href="/matches/<%= sc.match.id %>" class="btn btn-outline-primary btn-sm">View Match</a>
+                  <% } else if (sc.claim) { %>
+                    <a href="/claims/<%= sc.claim.id %>" class="btn btn-outline-success btn-sm">Open Claim</a>
+                  <% } else if (sc.lost) { %>
+                    <a href="/lost/<%= sc.lost.id %>" class="btn btn-outline-secondary btn-sm">Inspect</a>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="lf-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-images me-1" aria-hidden="true"></i>Recent Lost &amp; Found Reports (<%= lostReports.length + foundReports.length %>)</h2>
+        <div class="d-flex gap-2">
+          <a href="/items/lost" class="btn btn-outline-danger btn-sm">Browse Lost</a>
+          <a href="/items/found" class="btn btn-outline-success btn-sm">Browse Found</a>
+        </div>
+      </div>
+      <div class="row g-3">
+        <% [...lostReports, ...foundReports].forEach((r) => { %>
+          <% const isLost = r.lost_date !== undefined; %>
+          <div class="col-sm-6 col-md-4 col-lg-3">
+            <a href="/<%= isLost ? 'lost' : 'found' %>/<%= r.id %>" class="lf-card lf-card-hover d-block text-decoration-none h-100 overflow-hidden">
+              <% if (r.cover_image) { %>
+                <img src="/uploads/public/<%= r.cover_image %>" alt="<%= r.item_name %>" style="width: 100%; aspect-ratio: 4/3; object-fit: cover;">
+              <% } %>
+              <div class="p-3 small">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="badge <%= isLost ? 'lf-type-badge-lost' : 'lf-type-badge-found' %>"><%= isLost ? 'LOST' : 'FOUND' %></span>
+                  <span class="text-muted font-monospace" style="font-size: 0.72rem;"><%= r.case_id %></span>
+                </div>
+                <div class="fw-bold text-body text-truncate"><%= r.item_name %></div>
+                <div class="text-muted text-truncate"><%= r.district_name %></div>
+              </div>
+            </a>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,256 @@
+<%- include('../partials/header', { includeLeaflet: true }) %>
+
+<section class="py-4">
+  <div class="container" style="max-width: 900px;">
+    <div class="lf-form-banner-found mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <span class="badge lf-type-badge-found mb-2">FOUND ITEM REPORT</span>
+          <h1 class="h3 fw-bold mb-1"><%= mode === 'edit' ? `Edit Found Report (${report.case_id})` : 'Report a Found Item' %></h1>
+          <p class="small text-muted mb-0">You are reporting an item you <strong>found</strong>. Keep hidden markings and verification questions encrypted below so only the rightful owner can claim it.</p>
+        </div>
+        <% if (mode === 'create') { %>
+          <a href="/items/lost/new" class="btn btn-lf-outline btn-sm">Lost an item instead?</a>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (errors && errors.length > 0) { %>
+      <div class="alert alert-danger small" role="alert">
+        <ul class="mb-0 ps-3">
+          <% errors.forEach((e) => { %><li><%= e.msg %></li><% }) %>
+        </ul>
+      </div>
+    <% } %>
+
+    <% if (mode === 'create') { %>
+      <div class="lf-ai-box mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 fw-bold mb-0"><i class="bi bi-stars text-success me-1" aria-hidden="true"></i>AI Smart Report Assistant (Optional)</h2>
+          <span class="badge bg-secondary-subtle text-body border">Review before submitting</span>
+        </div>
+        <label for="lf-ai-input" class="form-label small text-muted">Example: <em>"I found a black Samsung phone near Faridpur Bus Terminal today evening."</em></label>
+        <div class="input-group">
+          <input type="text" id="lf-ai-input" class="form-control" placeholder="Describe what you found, where, and when...">
+          <button type="button" id="lf-ai-extract-btn" class="btn btn-lf-found">
+            <i class="bi bi-stars me-1" aria-hidden="true"></i>Extract Details
+          </button>
+        </div>
+        <div id="lf-ai-status" class="d-none" role="status" aria-live="polite"></div>
+      </div>
+    <% } %>
+
+    <% if (mode === 'create') { %>
+      <div id="lf-draft-banner" class="alert alert-secondary small d-flex flex-wrap justify-content-between align-items-center gap-2 d-none" role="status" aria-live="polite">
+        <div>
+          <i class="bi bi-hdd me-1" aria-hidden="true"></i>
+          <span id="lf-draft-status">Draft stored locally on this browser.</span>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" id="lf-draft-restore" class="btn btn-primary btn-sm">Restore Draft</button>
+          <button type="button" id="lf-draft-discard" class="btn btn-outline-danger btn-sm">Discard</button>
+        </div>
+      </div>
+    <% } %>
+
+    <form
+      action="<%= mode === 'edit' ? `/items/found/${report.id}/edit` : '/items/found' %>"
+      method="POST"
+      <%- mode === 'create' ? 'enctype="multipart/form-data" data-draft-form="found_new"' : '' %>
+      class="lf-card p-4"
+    >
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="expected_report_type" value="found">
+
+      <fieldset class="mb-4">
+        <legend class="h5 fw-bold border-bottom pb-2 mb-3">1. Safe Public Found Item Information</legend>
+        <div class="row g-3">
+          <div class="col-md-7">
+            <label for="item_name" class="form-label fw-semibold">Item Name <span class="text-danger">*</span></label>
+            <input type="text" id="item_name" name="item_name" class="form-control" required minlength="2" maxlength="180" value="<%= report?.item_name || '' %>" placeholder="e.g. Black Samsung Smartphone">
+          </div>
+          <div class="col-md-5">
+            <label for="category_id" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+            <select id="category_id" name="category_id" class="form-select" required>
+              <option value="">Select Category</option>
+              <% categories.forEach((c) => { %>
+                <option value="<%= c.id %>" <%= String(report?.category_id || '') === String(c.id) ? 'selected' : '' %>><%= c.name %> (<%= c.name_bn || '' %>)</option>
+              <% }) %>
+            </select>
+            <div id="lf-category-suggestion" class="small mt-1 d-none" role="status" aria-live="polite"></div>
+          </div>
+          <div class="col-md-4">
+            <label for="brand" class="form-label fw-semibold">Brand</label>
+            <input type="text" id="brand" name="brand" class="form-control" value="<%= report?.brand || '' %>" placeholder="Samsung, Apple, Apex...">
+          </div>
+          <div class="col-md-4">
+            <label for="model" class="form-label fw-semibold">Model</label>
+            <input type="text" id="model" name="model" class="form-control" value="<%= report?.model || '' %>" placeholder="Galaxy A54, Pavilion 15...">
+          </div>
+          <div class="col-md-4">
+            <label for="color" class="form-label fw-semibold">Color</label>
+            <input type="text" id="color" name="color" class="form-control" value="<%= report?.color || '' %>" placeholder="Black, Navy Blue...">
+          </div>
+          <div class="col-12">
+            <label for="description" class="form-label fw-semibold">Public Description (Safe to display) <span class="text-danger">*</span></label>
+            <textarea id="description" name="description" class="form-control" rows="3" required minlength="10" maxlength="3000" placeholder="Share general details only. Hold back hidden markings, wallpaper, contents, or serial numbers for Section 3 below."><%= report?.description || '' %></textarea>
+            <div id="lf-pii-warning" class="alert alert-warning small mt-2 py-2 d-none" role="alert"></div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="mb-4" data-bd-location-group>
+        <legend class="h5 fw-bold border-bottom pb-2 mb-3">2. Where &amp; When It Was Found (Bangladesh)</legend>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label for="division_id" class="form-label fw-semibold">Division <span class="text-danger">*</span></label>
+            <select id="division_id" name="division_id" class="form-select" required data-loc-division data-selected="<%= report?.division_id || '' %>">
+              <option value="">Select Division</option>
+              <% divisions.forEach((d) => { %>
+                <option value="<%= d.id %>" <%= String(report?.division_id || '') === String(d.id) ? 'selected' : '' %>><%= d.name %> (<%= d.name_bn || '' %>)</option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="district_id" class="form-label fw-semibold">District <span class="text-danger">*</span></label>
+            <select id="district_id" name="district_id" class="form-select" required data-loc-district data-selected="<%= report?.district_id || '' %>">
+              <option value="">Select District</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="upazila_id" class="form-label fw-semibold">Upazila / Thana</label>
+            <select id="upazila_id" name="upazila_id" class="form-select" data-loc-upazila data-selected="<%= report?.upazila_id || '' %>">
+              <option value="">Select Upazila</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="local_area_id" class="form-label fw-semibold">Local Area</label>
+            <select id="local_area_id" name="local_area_id" class="form-select" data-loc-area data-selected="<%= report?.local_area_id || '' %>">
+              <option value="">Select Local Area (Optional)</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label for="approximate_location" class="form-label fw-semibold">Approximate Found Location <span class="text-danger">*</span></label>
+            <input type="text" id="approximate_location" name="approximate_location" class="form-control" required value="<%= report?.approximate_location || '' %>" placeholder="e.g. Faridpur Bus Terminal Waiting Area">
+          </div>
+          <div class="col-md-6">
+            <label for="found_date" class="form-label fw-semibold">Found Date <span class="text-danger">*</span></label>
+            <input type="date" id="found_date" name="found_date" class="form-control" required max="<%= new Date().toISOString().slice(0, 10) %>" value="<%= report?.found_date ? String(report.found_date).slice(0, 10) : '' %>">
+          </div>
+          <div class="col-md-6">
+            <label for="found_time" class="form-label fw-semibold">Approximate Time</label>
+            <input type="time" id="found_time" name="found_time" class="form-control" value="<%= report?.found_time || '' %>">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Pin Approximate Map Area (Optional — fuzzed publicly)</label>
+            <div id="lf-location-picker-map" class="lf-map"></div>
+            <input type="hidden" id="latitude" name="latitude" value="<%= report?.latitude || '' %>">
+            <input type="hidden" id="longitude" name="longitude" value="<%= report?.longitude || '' %>">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="lf-privacy-zone mb-4">
+        <legend class="h5 fw-bold mb-2"><i class="bi bi-shield-lock-fill text-warning me-1" aria-hidden="true"></i>3. Private Identifying Details (Encrypted — NEVER Shown Publicly)</legend>
+        <p class="small text-muted mb-3">Only you and authorized platform reviewers can see these fields to verify true ownership.</p>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="hidden_characteristics" class="form-label small fw-semibold">Hidden Physical Characteristics</label>
+            <textarea id="hidden_characteristics" name="hidden_characteristics" class="form-control" rows="2" placeholder="Hidden scratch, dent, sticker inside cover..."><%= report?.hidden_characteristics || '' %></textarea>
+          </div>
+          <div class="col-md-6">
+            <label for="private_markings" class="form-label small fw-semibold">Private Markings / Engravings</label>
+            <textarea id="private_markings" name="private_markings" class="form-control" rows="2" placeholder="Initials, tag numbers, custom labels..."><%= report?.private_markings || '' %></textarea>
+          </div>
+          <div class="col-md-6">
+            <label for="serial_or_imei" class="form-label small fw-semibold">Serial / IMEI / Document Last Digits</label>
+            <input type="text" id="serial_or_imei" name="serial_or_imei" class="form-control" value="<%= report?.serial_or_imei || '' %>">
+          </div>
+          <div class="col-md-6">
+            <label for="internal_details" class="form-label small fw-semibold">Internal Item Details (Wallpaper, Contents)</label>
+            <input type="text" id="internal_details" name="internal_details" class="form-control" value="<%= report?.internal_details || '' %>">
+          </div>
+          <div class="col-12">
+            <label for="verification_notes" class="form-label small fw-semibold">Additional Verification Notes</label>
+            <input type="text" id="verification_notes" name="verification_notes" class="form-control" value="<%= report?.verification_notes || '' %>">
+          </div>
+        </div>
+
+        <% if (mode === 'create') { %>
+          <hr class="my-3">
+          <h3 class="h6 fw-bold mb-2">Private Ownership Verification Questions (Recommended)</h3>
+          <p class="small text-muted mb-3">Claimants will see the question prompt and must answer correctly. Your expected answers stay encrypted and hidden.</p>
+          <div class="row g-2 mb-2">
+            <div class="col-md-7">
+              <label for="vq_question_1" class="form-label small fw-semibold">Question 1</label>
+              <input type="text" id="vq_question_1" name="vq_question_1" class="form-control form-control-sm" placeholder="e.g. What sticker or card is inside the phone cover?">
+            </div>
+            <div class="col-md-5">
+              <label for="vq_answer_1" class="form-label small fw-semibold">Expected Answer 1 (Private)</label>
+              <input type="text" id="vq_answer_1" name="vq_answer_1" class="form-control form-control-sm" placeholder="Expected answer...">
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-7">
+              <label for="vq_question_2" class="form-label small fw-semibold">Question 2 (Optional)</label>
+              <input type="text" id="vq_question_2" name="vq_question_2" class="form-control form-control-sm" placeholder="e.g. What is shown on the lock screen wallpaper?">
+            </div>
+            <div class="col-md-5">
+              <label for="vq_answer_2" class="form-label small fw-semibold">Expected Answer 2 (Private)</label>
+              <input type="text" id="vq_answer_2" name="vq_answer_2" class="form-control form-control-sm" placeholder="Expected answer...">
+            </div>
+          </div>
+        <% } %>
+      </fieldset>
+
+      <% if (mode === 'create') { %>
+        <fieldset class="mb-4">
+          <legend class="h6 fw-bold mb-2">4. Item Photographs (Optional, up to 5 per section, max 5 MB each)</legend>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="public_images" class="form-label small fw-semibold">Safe Public Photos (no sensitive info visible)</label>
+              <input
+                type="file"
+                id="public_images"
+                name="public_images"
+                class="form-control"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                data-preview-target="found-public-preview"
+                data-error-target="found-public-error"
+              >
+              <div id="found-public-error" class="alert alert-danger small mt-2 py-2 d-none" role="alert"></div>
+              <div id="found-public-preview" class="lf-upload-preview-grid" aria-live="polite"></div>
+            </div>
+            <div class="col-md-6">
+              <label for="private_images" class="form-label small fw-semibold">Private / Sensitive Verification Photos (Restricted Storage)</label>
+              <input
+                type="file"
+                id="private_images"
+                name="private_images"
+                class="form-control"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                multiple
+                data-preview-target="found-private-preview"
+                data-error-target="found-private-error"
+              >
+              <div class="form-text">Stored outside public webroot; never visible to guests or claimants.</div>
+              <div id="found-private-error" class="alert alert-danger small mt-2 py-2 d-none" role="alert"></div>
+              <div id="found-private-preview" class="lf-upload-preview-grid" aria-live="polite"></div>
+            </div>
+          </div>
+        </fieldset>
+      <% } %>
+
+      <div class="d-flex justify-content-end gap-2">
+        <a href="<%= mode === 'edit' ? `/found/${report.id}` : '/dashboard' %>" class="btn btn-lf-outline">Cancel</a>
+        <button type="submit" class="btn btn-lf-found px-4">
+          <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>
+          <%= mode === 'edit' ? 'Save Found Report Changes' : 'Publish Found Item Report' %>
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<%- include('../partials/footer', { includeLeaflet: true, includeAiScript: true, includeDraftScript: mode === 'create' }) %>

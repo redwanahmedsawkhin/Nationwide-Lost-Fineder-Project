@@ -1,0 +1,61 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h1 class="h3 fw-bold mb-0"><%= reportType === 'lost' ? 'Lost' : 'Found' %> Report Moderation (<%= reports.length %>)</h1>
+          <div class="d-flex flex-wrap gap-2">
+            <% if (isAdminUser) { %>
+              <form action="/admin/reports/archive-expired" method="POST" class="d-inline">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-archive me-1" aria-hidden="true"></i>Archive Expired</button>
+              </form>
+              <a href="/admin/exports/reports.csv?type=<%= reportType %>" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1" aria-hidden="true"></i>Export CSV</a>
+            <% } %>
+            <div class="btn-group btn-group-sm">
+              <a href="/admin/reports?type=lost" class="btn <%= reportType === 'lost' ? 'btn-primary' : 'btn-outline-primary' %>">Lost</a>
+              <a href="/admin/reports?type=found" class="btn <%= reportType === 'found' ? 'btn-primary' : 'btn-outline-primary' %>">Found</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="lf-card p-3">
+          <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Reports moderation table">
+            <table class="table table-sm align-middle small mb-0">
+              <thead><tr><th>Case ID</th><th>Item</th><th>District</th><th>Status</th><th>Moderate</th></tr></thead>
+              <tbody>
+                <% reports.forEach((r) => { %>
+                  <tr>
+                    <td class="font-monospace"><a href="/<%= reportType %>/<%= r.id %>"><%= r.case_id %></a></td>
+                    <td>
+                      <div class="fw-semibold"><%= r.item_name %></div>
+                      <div class="text-muted"><%= r.category_name %> &bull; by <%= r.reporter_name %></div>
+                    </td>
+                    <td><%= r.district_name %></td>
+                    <td><span class="badge <%= statusBadgeClass(r.report_status) %>"><%= humanStatus(r.report_status) %></span></td>
+                    <td>
+                      <form action="/admin/reports/<%= reportType %>/<%= r.id %>/moderate" method="POST" class="d-flex gap-1">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <select name="report_status" class="form-select form-select-sm" style="width: auto;" aria-label="Status">
+                          <% ['pending_review','published','matched','under_verification','recovered','closed','rejected'].forEach((st) => { %>
+                            <option value="<%= st %>" <%= r.report_status === st ? 'selected' : '' %>><%= humanStatus(st) %></option>
+                          <% }) %>
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Update</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

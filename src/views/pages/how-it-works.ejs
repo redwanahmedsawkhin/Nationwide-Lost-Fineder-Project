@@ -1,0 +1,58 @@
+<%- include('../partials/header') %>
+
+<section class="py-5">
+  <div class="container">
+    <div class="mb-5">
+      <span class="badge bg-primary-subtle text-primary mb-2">Platform Guide</span>
+      <h1 class="display-6 fw-bold">How LostFinder Bangladesh Works</h1>
+      <p class="lead text-muted" style="max-width: 720px;">
+        A structured, transparent 5-stage process built for safety, accuracy, and nationwide reach across Bangladesh.
+      </p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="lf-card p-4 h-100">
+          <h2 class="h5 fw-bold text-primary">1. File a Lost or Found Report</h2>
+          <p class="small text-muted">
+            Every report receives a unique tracking Case ID (e.g., <code>LF-BD-2026-000001</code>). Use our optional AI Smart Report Assistant to pre-fill category, brand, color, district, and date from plain language, then review before submitting.
+          </p>
+          <p class="small text-muted mb-0">
+            <strong>Finders:</strong> Keep hidden markings, serial/IMEI numbers, and custom verification questions in the encrypted Private Identifying Details zone — never shown publicly.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="lf-card p-4 h-100">
+          <h2 class="h5 fw-bold text-primary">2. Automatic 9-Attribute Weighted Matching</h2>
+          <p class="small text-muted mb-0">
+            Whenever a report is created or updated, LostFinder compares active opposite-type reports across Category (15%), Item Name (10%), Brand (10%), Model (10%), Color (5%), Description (15%), Location Proximity (15%), Date &amp; Time (10%), and Unique Characteristics (10%). Both parties receive real-time notifications for strong matches.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="lf-card p-4 h-100">
+          <h2 class="h5 fw-bold text-primary">3. Ownership Claim &amp; Private Verification</h2>
+          <p class="small text-muted mb-0">
+            Claimants answer the finder's private verification questions and may attach encrypted/access-controlled receipts or supporting photos. Private finder answers are never disclosed to claimants. If multiple people claim the same item, the case is automatically flagged as <strong>Disputed</strong> for human administrator review.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="lf-card p-4 h-100">
+          <h2 class="h5 fw-bold text-primary">4. Secure Internal Chat &amp; Safe Handover</h2>
+          <p class="small text-muted mb-0">
+            Once verified, participants communicate inside LostFinder's real-time chat without revealing phone numbers. Schedule a meeting in a safe public venue (police desk, university campus, or busy commercial hub). Both owner and finder confirm physical handover to complete recovery and record case history.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mt-5">
+      <a href="/items/lost/new" class="btn btn-lf-lost me-2">Report Lost Item</a>
+      <a href="/items/found/new" class="btn btn-lf-found">Report Found Item</a>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

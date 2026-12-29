@@ -1,0 +1,110 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container" style="max-width: 760px;">
+    <a href="/lost/<%= lost.id %>" class="small text-decoration-none">&larr; Back to Lost Report (<%= lost.case_id %>)</a>
+
+    <div class="lf-form-banner-found mt-2 mb-4">
+      <span class="badge lf-type-badge-found mb-2">QUICK FOUND ITEM CLAIM</span>
+      <h1 class="h3 fw-bold mb-1">I Found This Item</h1>
+      <p class="small text-muted mb-0">
+        Notify the owner of <strong><%= lost.item_name %></strong> (<span class="font-monospace"><%= lost.case_id %></span>) directly — no need to fill out a separate Found Report.
+      </p>
+    </div>
+
+    <div class="lf-card p-3 mb-4 small">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <div class="fw-bold"><%= lost.item_name %></div>
+          <div class="text-muted">
+            <%= lost.category_name %> &bull; <%= lost.approximate_location %>, <%= lost.district_name %> &bull; Lost on <%= formatDate(lost.event_date) %>
+          </div>
+        </div>
+        <span class="badge <%= statusBadgeClass(lost.report_status) %>"><%= humanStatus(lost.report_status) %></span>
+      </div>
+    </div>
+
+    <% if (errors && errors.length > 0) { %>
+      <div class="alert alert-danger small" role="alert">
+        <ul class="mb-0 ps-3">
+          <% errors.forEach((e) => { %><li><%= e.msg %></li><% }) %>
+        </ul>
+      </div>
+    <% } %>
+
+    <form action="/items/lost/<%= lost.id %>/claim/found" method="POST" enctype="multipart/form-data" class="lf-card p-4" aria-labelledby="quick-found-heading">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <h2 id="quick-found-heading" class="h5 fw-bold mb-3">Confirm Possession &amp; Found Details</h2>
+
+      <fieldset class="mb-4">
+        <legend class="form-label fw-semibold fs-6 mb-2">Do you currently have this item in your physical possession? <span class="text-danger" aria-hidden="true">*</span></legend>
+        <div class="d-flex flex-column gap-2">
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="has_item_physically" id="has_item_yes" value="yes" required data-possession-radio <%= formData.has_item_physically === 'yes' ? 'checked' : '' %>>
+            <label class="form-check-label" for="has_item_yes">
+              <strong>Yes</strong> — I physically have this item right now and want to return it safely to the owner.
+            </label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="has_item_physically" id="has_item_no" value="no" required data-possession-radio <%= formData.has_item_physically === 'no' ? 'checked' : '' %>>
+            <label class="form-check-label" for="has_item_no">
+              <strong>No</strong> — I do not currently have this item with me.
+            </label>
+          </div>
+        </div>
+        <div id="lf-no-possession-alert" class="alert alert-warning small mt-3 mb-0 <%= formData.has_item_physically === 'no' ? '' : 'd-none' %>" role="alert">
+          <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
+          <strong>Physical possession required:</strong> You must currently have the item with you to submit an <em>"I Found This Item"</em> claim so we never falsely indicate possession to the owner. If you do not have the item, please do not submit a possession claim.
+        </div>
+      </fieldset>
+
+      <div class="mb-3">
+        <label for="found_location_text" class="form-label fw-semibold">Where did you find it? <span class="text-danger" aria-hidden="true">*</span></label>
+        <input type="text" id="found_location_text" name="found_location_text" class="form-control" required minlength="3" maxlength="255"
+               value="<%= formData.found_location_text || '' %>"
+               placeholder="e.g. Near Dhanmondi Lake walking bench / Farmgate Bus Counter"
+               aria-describedby="found-loc-help">
+        <div id="found-loc-help" class="form-text small">Share an approximate public landmark. Avoid sharing your private home address.</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="found_date" class="form-label fw-semibold">When did you find it? <span class="text-danger" aria-hidden="true">*</span></label>
+        <input type="date" id="found_date" name="found_date" class="form-control" required
+               max="<%= new Date().toISOString().slice(0, 10) %>"
+               value="<%= formData.found_date || new Date().toISOString().slice(0, 10) %>">
+      </div>
+
+      <div class="mb-3">
+        <label for="item_photo" class="form-label fw-semibold">Upload an Item Photo (Optional)</label>
+        <input type="file" id="item_photo" name="item_photo" class="form-control"
+               accept="image/jpeg,image/png,image/webp"
+               data-preview-target="found-claim-preview"
+               data-error-target="found-claim-upload-error"
+               aria-describedby="item-photo-help">
+        <div id="item-photo-help" class="form-text small">JPG, PNG, or WebP up to 5 MB. Stored privately — visible only to you, the report owner, and authorized moderators.</div>
+        <div id="found-claim-upload-error" class="alert alert-danger small mt-2 py-2 d-none" role="alert"></div>
+        <div id="found-claim-preview" class="lf-upload-preview-grid mt-2"></div>
+      </div>
+
+      <div class="mb-4">
+        <label for="claimant_message" class="form-label fw-semibold">Message to the Original Owner (Optional)</label>
+        <textarea id="claimant_message" name="claimant_message" class="form-control" rows="3" maxlength="1500"
+                  placeholder="Share safe context on how you found it or when you are available for a public handover. Do not share personal passwords, OTPs, or financial details."><%= formData.claimant_message || '' %></textarea>
+      </div>
+
+      <div class="alert alert-info small mb-4">
+        <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
+        <strong>Privacy &amp; Safety:</strong> Your phone number and email are never exposed publicly. Once submitted, the owner is notified and you can coordinate through LostFinder's secure in-app messaging.
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <a href="/lost/<%= lost.id %>" class="btn btn-outline-secondary">Cancel</a>
+        <button type="submit" id="lf-found-claim-submit" class="btn btn-lf-found">
+          <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Submit Found Item Claim
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

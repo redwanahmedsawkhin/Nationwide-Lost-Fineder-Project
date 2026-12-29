@@ -1,0 +1,40 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <h1 class="h3 fw-bold mb-3">Ownership Claims &amp; Disputes (<%= claims.length %>)</h1>
+        <div class="lf-card p-3">
+          <% if (claims.length === 0) { %>
+            <p class="small text-muted p-3 mb-0">No ownership claims submitted yet.</p>
+          <% } else { %>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Claims management">
+              <table class="table table-sm align-middle small mb-0">
+                <thead><tr><th>Claim Code</th><th>Found Item</th><th>Claimant</th><th>Finder</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                  <% claims.forEach((c) => { %>
+                    <tr>
+                      <td class="font-monospace fw-semibold"><%= c.claim_code %></td>
+                      <td><%= c.item_name %> (<%= c.found_case_id %>)</td>
+                      <td><%= c.claimant_name %></td>
+                      <td><%= c.finder_name %></td>
+                      <td>
+                        <span class="badge <%= statusBadgeClass(c.claim_status) %>"><%= humanStatus(c.claim_status) %></span>
+                        <% if (c.is_disputed) { %><span class="badge bg-danger ms-1">Disputed</span><% } %>
+                      </td>
+                      <td class="text-end"><a href="/claims/<%= c.id %>" class="btn btn-outline-primary btn-sm">Review</a></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

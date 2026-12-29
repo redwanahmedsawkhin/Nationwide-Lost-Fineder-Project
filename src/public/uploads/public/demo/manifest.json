@@ -1,0 +1,452 @@
+{
+  "demo-01-samsung-s24-black.jpg": {
+    "file": "demo-01-samsung-s24-black.jpg",
+    "mime": "image/webp",
+    "bytes": 117702,
+    "sourceId": "35bf26aa-4bd4-49f8-bede-5b6fa3c0fcad",
+    "title": "Headphones connected white smartphone black",
+    "creator": "Openverse contributor",
+    "license": "cc0",
+    "source": "rawpixel"
+  },
+  "demo-02-iphone-15-blue.jpg": {
+    "file": "demo-02-iphone-15-blue.jpg",
+    "mime": "image/jpeg",
+    "bytes": 74314,
+    "sourceId": "38a8ac36-b888-47cd-9d25-044e1c4bbe3a",
+    "title": "Iphone Keyboard",
+    "creator": "Bridget Braun",
+    "license": "cc0",
+    "source": "stocksnap"
+  },
+  "demo-03-xiaomi-redmi-green.jpg": {
+    "file": "demo-03-xiaomi-redmi-green.jpg",
+    "mime": "image/jpeg",
+    "bytes": 134553,
+    "sourceId": "e5f820ca-7ac4-4f7b-817d-e78ff4e4b44a",
+    "title": "Man taking pictures of fireworks in the evening sky closeup",
+    "creator": "nenad53",
+    "license": "by",
+    "source": "flickr"
+  },
+  "demo-04-samsung-a54-black.jpg": {
+    "file": "demo-04-samsung-a54-black.jpg",
+    "mime": "image/jpeg",
+    "bytes": 129777,
+    "sourceId": "a08addbf-421b-4224-a130-b085d4e3920f",
+    "title": "Note 3 vs Moleskine",
+    "creator": "Yu. Samoilov",
+    "license": "by",
+    "source": "flickr"
+  },
+  "demo-41-smartphone-oppo-silver.jpg": {
+    "file": "demo-41-smartphone-oppo-silver.jpg",
+    "mime": "image/jpeg",
+    "bytes": 247241,
+    "sourceId": "d8ae2a3e-f221-4c6a-b77e-340058650de5",
+    "title": "A Phone Turned Dark Between Coffee Cups",
+    "creator": "Anthony Adoré",
+    "license": "pdm",
+    "source": "flickr"
+  },
+  "demo-08-ipad-air-spacegrey.jpg": {
+    "file": "demo-08-ipad-air-spacegrey.jpg",
+    "mime": "image/jpeg",
+    "bytes": 62809,
+    "sourceId": "edbc60b2-a14c-463b-9c20-3126e200e1ee",
+    "title": "Business Working",
+    "creator": "Marc Chouinard",
+    "license": "cc0",
+    "source": "stocksnap"
+  },
+  "demo-05-hp-pavilion-silver.jpg": {
+    "file": "demo-05-hp-pavilion-silver.jpg",
+    "mime": "image/jpeg",
+    "bytes": 52512,
+    "sourceId": "49ccbf8f-de7b-45f4-802b-5dce908fd553",
+    "title": "Office Work",
+    "creator": "Ch%E2u%20Th%F4ng%20Phan",
+    "license": "cc0",
+    "source": "stocksnap"
+  },
+  "demo-06-dell-inspiron-grey.jpg": {
+    "file": "demo-06-dell-inspiron-grey.jpg",
+    "mime": "image/jpeg",
+    "bytes": 49424,
+    "sourceId": "f36c4b92-101e-4452-8e7f-6245cc2777e8",
+    "title": "My-Setup",
+    "creator": "willybepop",
+    "license": "by",
+    "source": "flickr"
+  },
+  "demo-07-lenovo-thinkpad-black.jpg": {
+    "file": "demo-07-lenovo-thinkpad-black.jpg",
+    "mime": "image/jpeg",
+    "bytes": 152832,
+    "sourceId": "6bb675dc-1aa1-4c24-a322-8a170c5e513d",
+    "title": "DSC_6843: a man standing in front of a mixing desk",
+    "creator": "PattayaPatrol",
+    "license": "by-sa",
+    "source": "flickr"
+  },
+  "demo-11-purse-maroon-ladies.jpg": {
+    "file": "demo-11-purse-maroon-ladies.jpg",
+    "mime": "image/jpeg",
+    "bytes": 250986,
+    "sourceId": "wm:156814518",
+    "title": "Small Black Leather Clutch Purse - DPLA - 358697bc5a8d66c96f1bdab5cf850324 (page 10).jpg",
+    "creator": "Wikimedia Commons",
+    "license": "No restrictions",
+    "source": "wikimedia"
+  },
+  "demo-42-wallet-grey-canvas.jpg": {
+    "file": "demo-42-wallet-grey-canvas.jpg",
+    "mime": "image/jpeg",
+    "bytes": 334701,
+    "sourceId": "wm:44076071",
+    "title": "Horses, saddles and bridles (1906) (14762605654).jpg",
+    "creator": "Internet Archive Book Images",
+    "license": "No restrictions",
+    "source": "wikimedia"
+  },
+  "demo-45-backpack-blue-campus.jpg": {
+    "file": "demo-45-backpack-blue-campus.jpg",
+    "mime": "image/jpeg",
+    "bytes": 225289,
+    "sourceId": "wm:74273277",
+    "title": "Rocks in Barranco Las Vacas on Gran Canaria 02.jpg",
+    "creator": "El Coleccionista de Instantes (https://www.flickr.com/people/azuaje/)",
+    "license": "CC BY-SA 2.0",
+    "source": "wikimedia"
+  },
+  "demo-14-backpack-navy-laptop.jpg": {
+    "file": "demo-14-backpack-navy-laptop.jpg",
+    "mime": "image/jpeg",
+    "bytes": 159975,
+    "sourceId": "wm:36633588",
+    "title": "Backpack Contents for 188 days (6192964557).jpg",
+    "creator": "Nestor Lacle from Seoul, South Korea",
+    "license": "CC BY 2.0",
+    "source": "wikimedia"
+  },
+  "demo-17-casio-watch-silver.jpg": {
+    "file": "demo-17-casio-watch-silver.jpg",
+    "mime": "image/jpeg",
+    "bytes": 193446,
+    "sourceId": "wm:2563389",
+    "title": "Casio Triple Sensor Pro Trek.jpg",
+    "creator": "user:Geographer from en-Wikipedia",
+    "license": "CC BY 2.5",
+    "source": "wikimedia"
+  },
+  "demo-20-earbuds-black-case.jpg": {
+    "file": "demo-20-earbuds-black-case.jpg",
+    "mime": "image/jpeg",
+    "bytes": 32587,
+    "sourceId": "wm:175132885",
+    "title": "Bluetooth Kopfhörer 2.jpg",
+    "creator": "DYVER",
+    "license": "CC BY-SA 4.0",
+    "source": "wikimedia"
+  },
+  "demo-26-keys-motorcycle-fob.jpg": {
+    "file": "demo-26-keys-motorcycle-fob.jpg",
+    "mime": "image/jpeg",
+    "bytes": 138907,
+    "sourceId": "wm:17087043",
+    "title": "VACATIONER FROM OHIO RELAXES NEAR HIS MOTORCYCLE DURING SIGHTSEEING TOUR OF THE KEYS - NARA - 548690.jpg",
+    "creator": "Flip Schulke",
+    "license": "Public domain",
+    "source": "wikimedia"
+  },
+  "demo-33-books-hardcover-notebook.jpg": {
+    "file": "demo-33-books-hardcover-notebook.jpg",
+    "mime": "image/jpeg",
+    "bytes": 88431,
+    "sourceId": "wm:63530819",
+    "title": "Pen-writing-notes-studying.jpg",
+    "creator": "Tookapic",
+    "license": "CC0",
+    "source": "wikimedia"
+  },
+  "demo-34-diary-leather-journal.jpg": {
+    "file": "demo-34-diary-leather-journal.jpg",
+    "mime": "image/jpeg",
+    "bytes": 244381,
+    "sourceId": "wm:27128721",
+    "title": "6.30.13PoeticEarthByLuigiNovi.jpg",
+    "creator": "Nightscream",
+    "license": "CC BY 3.0",
+    "source": "wikimedia"
+  },
+  "demo-36-eyeglasses-tortoise-case.jpg": {
+    "file": "demo-36-eyeglasses-tortoise-case.jpg",
+    "mime": "image/jpeg",
+    "bytes": 105822,
+    "sourceId": "wm:17999962",
+    "title": "Schreiben IMGP1478 wp.jpg",
+    "creator": "smial (talk)",
+    "license": "FAL",
+    "source": "wikimedia"
+  },
+  "demo-39-bottle-kids-lunchbox.jpg": {
+    "file": "demo-39-bottle-kids-lunchbox.jpg",
+    "mime": "image/jpeg",
+    "bytes": 80562,
+    "sourceId": "wm:14901692",
+    "title": "Polar Bottle® Half Twist™ Bottles.JPG",
+    "creator": "Tikboodle",
+    "license": "CC BY-SA 3.0",
+    "source": "wikimedia"
+  },
+  "demo-09-wallet-brown-leather.jpg": {
+    "file": "demo-09-wallet-brown-leather.jpg",
+    "mime": "image/jpeg",
+    "bytes": 65194,
+    "sourceId": "wp:216532",
+    "title": "A black leather wallet is placed on a&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-10-wallet-black-bifold.jpg": {
+    "file": "demo-10-wallet-black-bifold.jpg",
+    "mime": "image/jpeg",
+    "bytes": 79740,
+    "sourceId": "wp:155932",
+    "title": "A flat lay of everyday items on a&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-12-backpack-blue-student.jpg": {
+    "file": "demo-12-backpack-blue-student.jpg",
+    "mime": "image/jpeg",
+    "bytes": 415268,
+    "sourceId": "wp:253131",
+    "title": "A photographer with a blue cap and backpack&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-13-backpack-red-school.jpg": {
+    "file": "demo-13-backpack-red-school.jpg",
+    "mime": "image/jpeg",
+    "bytes": 87892,
+    "sourceId": "wp:222046",
+    "title": "A black and white cat is resting on&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-43-backpack-black-minimal.jpg": {
+    "file": "demo-43-backpack-black-minimal.jpg",
+    "mime": "image/jpeg",
+    "bytes": 258380,
+    "sourceId": "wp:237149",
+    "title": "A black backpack is placed on green grass.&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-15-handbag-tan-tote.jpg": {
+    "file": "demo-15-handbag-tan-tote.jpg",
+    "mime": "image/jpeg",
+    "bytes": 115146,
+    "sourceId": "wp:154579",
+    "title": "A dark leather handbag with a patterned strap&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-16-luggage-cabin-suitcase.jpg": {
+    "file": "demo-16-luggage-cabin-suitcase.jpg",
+    "mime": "image/jpeg",
+    "bytes": 80553,
+    "sourceId": "wp:106543",
+    "title": "A glass door at a train station with&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-18-smartwatch-black-strap.jpg": {
+    "file": "demo-18-smartwatch-black-strap.jpg",
+    "mime": "image/jpeg",
+    "bytes": 191306,
+    "sourceId": "wp:190578",
+    "title": "A close-up of a wrist wearing a black&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-19-watch-leather-gold.jpg": {
+    "file": "demo-19-watch-leather-gold.jpg",
+    "mime": "image/jpeg",
+    "bytes": 80263,
+    "sourceId": "wp:249513",
+    "title": "A close-up image of a silver wristwatch resting&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-21-headphones-sony-black.jpg": {
+    "file": "demo-21-headphones-sony-black.jpg",
+    "mime": "image/jpeg",
+    "bytes": 22988,
+    "sourceId": "wp:237137",
+    "title": "A hand holding headphones with a sky blue&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-22-camera-canon-dslr.jpg": {
+    "file": "demo-22-camera-canon-dslr.jpg",
+    "mime": "image/jpeg",
+    "bytes": 37198,
+    "sourceId": "wp:73581",
+    "title": "Canon camera in a circular mirror",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-23-powerbank-anker-black.jpg": {
+    "file": "demo-23-powerbank-anker-black.jpg",
+    "mime": "image/jpeg",
+    "bytes": 85704,
+    "sourceId": "wp:253820",
+    "title": "A large crocodile rests on a muddy riverbank&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-24-laptop-charger-silver.jpg": {
+    "file": "demo-24-laptop-charger-silver.jpg",
+    "mime": "image/jpeg",
+    "bytes": 127281,
+    "sourceId": "wp:194713",
+    "title": "A charging station at the Mumbai Airport. Various&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-25-keys-house-wooden.jpg": {
+    "file": "demo-25-keys-house-wooden.jpg",
+    "mime": "image/jpeg",
+    "bytes": 63804,
+    "sourceId": "wp:13826",
+    "title": "Lighthouse in the Florida Keys",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-27-keys-brass-compass.jpg": {
+    "file": "demo-27-keys-brass-compass.jpg",
+    "mime": "image/jpeg",
+    "bytes": 190192,
+    "sourceId": "wp:215862",
+    "title": "Two brass padlocks shaped like a turtle and&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-28-jewelry-gold-bangle.jpg": {
+    "file": "demo-28-jewelry-gold-bangle.jpg",
+    "mime": "image/jpeg",
+    "bytes": 194366,
+    "sourceId": "wp:207143",
+    "title": "A hand wearing a gold link bracelet with&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-29-jewelry-silver-ring.jpg": {
+    "file": "demo-29-jewelry-silver-ring.jpg",
+    "mime": "image/jpeg",
+    "bytes": 147235,
+    "sourceId": "wp:270925",
+    "title": "A hand with a gold ring and turquoise&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-31-cardholder-leather-id.jpg": {
+    "file": "demo-31-cardholder-leather-id.jpg",
+    "mime": "image/jpeg",
+    "bytes": 312244,
+    "sourceId": "wm:36112550",
+    "title": "Three business cards Wellcome L0044087.jpg",
+    "creator": "Wikimedia Commons",
+    "license": "CC BY 4.0",
+    "source": "wikimedia"
+  },
+  "demo-32-lanyard-student-holder.jpg": {
+    "file": "demo-32-lanyard-student-holder.jpg",
+    "mime": "image/jpeg",
+    "bytes": 80300,
+    "sourceId": "wp:219876",
+    "title": "A yellow plastic whistle with a yellow lanyard&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-35-umbrella-black-compact.jpg": {
+    "file": "demo-35-umbrella-black-compact.jpg",
+    "mime": "image/jpeg",
+    "bytes": 95808,
+    "sourceId": "wp:269743",
+    "title": "Colorful riverside seating area featuring a green and&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-37-sunglasses-aviator-black.jpg": {
+    "file": "demo-37-sunglasses-aviator-black.jpg",
+    "mime": "image/jpeg",
+    "bytes": 240705,
+    "sourceId": "wp:218385",
+    "title": "A pair of dark sunglasses laid out on&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-38-helmet-bicycle-matte.jpg": {
+    "file": "demo-38-helmet-bicycle-matte.jpg",
+    "mime": "image/jpeg",
+    "bytes": 443450,
+    "sourceId": "wp:103262",
+    "title": "Three kids on bikes wearing helmets ride a&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-40-jacket-denim-folded.jpg": {
+    "file": "demo-40-jacket-denim-folded.jpg",
+    "mime": "image/jpeg",
+    "bytes": 80298,
+    "sourceId": "wp:230824",
+    "title": "Orange life jackets photographed in the ceiling of&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  },
+  "demo-44-stethoscope-medical-pouch.jpg": {
+    "file": "demo-44-stethoscope-medical-pouch.jpg",
+    "mime": "image/jpeg",
+    "bytes": 616915,
+    "sourceId": "wm:4540865",
+    "title": "Doctors stethoscope 1.jpg",
+    "creator": "Stethoscopes",
+    "license": "CC BY-SA 3.0",
+    "source": "wikimedia"
+  },
+  "demo-30-folder-admission-docs.jpg": {
+    "file": "demo-30-folder-admission-docs.jpg",
+    "mime": "image/jpeg",
+    "bytes": 118781,
+    "sourceId": "wp:191429",
+    "title": "A creamy cappuccino with swirls of frothy foam&hellip;",
+    "creator": "WordPress Photo Directory",
+    "license": "CC0",
+    "source": "wordpress_photos"
+  }
+}

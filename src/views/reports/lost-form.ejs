@@ -1,0 +1,206 @@
+<%- include('../partials/header', { includeLeaflet: true }) %>
+
+<section class="py-4">
+  <div class="container" style="max-width: 900px;">
+    <div class="lf-form-banner-lost mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <span class="badge lf-type-badge-lost mb-2">LOST ITEM REPORT</span>
+          <h1 class="h3 fw-bold mb-1"><%= mode === 'edit' ? `Edit Lost Report (${report.case_id})` : 'Report a Lost Item' %></h1>
+          <p class="small text-muted mb-0">You are reporting an item you <strong>lost</strong>. Our matching engine will alert you automatically when a matching Found Report is submitted.</p>
+        </div>
+        <% if (mode === 'create') { %>
+          <a href="/items/found/new" class="btn btn-lf-outline btn-sm">Found an item instead?</a>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (errors && errors.length > 0) { %>
+      <div class="alert alert-danger small" role="alert">
+        <ul class="mb-0 ps-3">
+          <% errors.forEach((e) => { %><li><%= e.msg %></li><% }) %>
+        </ul>
+      </div>
+    <% } %>
+
+    <% if (mode === 'create') { %>
+      <div class="lf-ai-box mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 fw-bold mb-0"><i class="bi bi-stars text-success me-1" aria-hidden="true"></i>AI Smart Report Assistant (Optional)</h2>
+          <span class="badge bg-secondary-subtle text-body border">User review required</span>
+        </div>
+        <label for="lf-ai-input" class="form-label small text-muted">Describe what you lost in one sentence, e.g.: <em>"I lost a black Samsung phone near Faridpur Bus Terminal yesterday evening."</em></label>
+        <div class="input-group">
+          <input type="text" id="lf-ai-input" class="form-control" placeholder="Describe your lost item, location, and time...">
+          <button type="button" id="lf-ai-extract-btn" class="btn btn-lf-found">
+            <i class="bi bi-stars me-1" aria-hidden="true"></i>Extract Details
+          </button>
+        </div>
+        <div id="lf-ai-status" class="d-none" role="status" aria-live="polite"></div>
+      </div>
+    <% } %>
+
+    <% if (mode === 'create') { %>
+      <div id="lf-draft-banner" class="alert alert-secondary small d-flex flex-wrap justify-content-between align-items-center gap-2 d-none" role="status" aria-live="polite">
+        <div>
+          <i class="bi bi-hdd me-1" aria-hidden="true"></i>
+          <span id="lf-draft-status">Draft stored locally on this browser.</span>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" id="lf-draft-restore" class="btn btn-primary btn-sm">Restore Draft</button>
+          <button type="button" id="lf-draft-discard" class="btn btn-outline-danger btn-sm">Discard</button>
+        </div>
+      </div>
+    <% } %>
+
+    <form
+      action="<%= mode === 'edit' ? `/items/lost/${report.id}/edit` : '/items/lost' %>"
+      method="POST"
+      <%- mode === 'create' ? 'enctype="multipart/form-data" data-draft-form="lost_new"' : '' %>
+      class="lf-card p-4"
+    >
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="expected_report_type" value="lost">
+
+      <fieldset class="mb-4">
+        <legend class="h5 fw-bold border-bottom pb-2 mb-3">1. Lost Item Details</legend>
+        <div class="row g-3">
+          <div class="col-md-7">
+            <label for="item_name" class="form-label fw-semibold">Item Name <span class="text-danger">*</span></label>
+            <input type="text" id="item_name" name="item_name" class="form-control" required minlength="2" maxlength="180" value="<%= report?.item_name || '' %>" placeholder="e.g. Black Samsung Galaxy A54 Smartphone">
+          </div>
+          <div class="col-md-5">
+            <label for="category_id" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+            <select id="category_id" name="category_id" class="form-select" required>
+              <option value="">Select Category</option>
+              <% categories.forEach((c) => { %>
+                <option value="<%= c.id %>" <%= String(report?.category_id || '') === String(c.id) ? 'selected' : '' %>><%= c.name %> (<%= c.name_bn || '' %>)</option>
+              <% }) %>
+            </select>
+            <div id="lf-category-suggestion" class="small mt-1 d-none" role="status" aria-live="polite"></div>
+          </div>
+          <div class="col-md-4">
+            <label for="brand" class="form-label fw-semibold">Brand</label>
+            <input type="text" id="brand" name="brand" class="form-control" value="<%= report?.brand || '' %>" placeholder="Samsung, Apple, Apex...">
+          </div>
+          <div class="col-md-4">
+            <label for="model" class="form-label fw-semibold">Model</label>
+            <input type="text" id="model" name="model" class="form-control" value="<%= report?.model || '' %>" placeholder="Galaxy A54, Pavilion 15...">
+          </div>
+          <div class="col-md-4">
+            <label for="color" class="form-label fw-semibold">Color</label>
+            <input type="text" id="color" name="color" class="form-control" value="<%= report?.color || '' %>" placeholder="Black, Navy Blue...">
+          </div>
+          <div class="col-12">
+            <label for="description" class="form-label fw-semibold">Detailed Public Description <span class="text-danger">*</span></label>
+            <textarea id="description" name="description" class="form-control" rows="4" required minlength="10" maxlength="3000" placeholder="Describe the lost item and circumstances. Do NOT include phone numbers, NID, or full IMEI here."><%= report?.description || '' %></textarea>
+            <div id="lf-pii-warning" class="alert alert-warning small mt-2 py-2 d-none" role="alert"></div>
+          </div>
+          <div class="col-12">
+            <label for="unique_characteristics" class="form-label fw-semibold">Unique Characteristics</label>
+            <textarea id="unique_characteristics" name="unique_characteristics" class="form-control" rows="2" placeholder="Scratches, stickers, engravings, custom case details..."><%= report?.unique_characteristics || '' %></textarea>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="mb-4" data-bd-location-group>
+        <legend class="h5 fw-bold border-bottom pb-2 mb-3">2. Where &amp; When It Was Lost (Bangladesh)</legend>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label for="division_id" class="form-label fw-semibold">Division <span class="text-danger">*</span></label>
+            <select id="division_id" name="division_id" class="form-select" required data-loc-division data-selected="<%= report?.division_id || '' %>">
+              <option value="">Select Division</option>
+              <% divisions.forEach((d) => { %>
+                <option value="<%= d.id %>" <%= String(report?.division_id || '') === String(d.id) ? 'selected' : '' %>><%= d.name %> (<%= d.name_bn || '' %>)</option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="district_id" class="form-label fw-semibold">District <span class="text-danger">*</span></label>
+            <select id="district_id" name="district_id" class="form-select" required data-loc-district data-selected="<%= report?.district_id || '' %>">
+              <option value="">Select District</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="upazila_id" class="form-label fw-semibold">Upazila / Thana</label>
+            <select id="upazila_id" name="upazila_id" class="form-select" data-loc-upazila data-selected="<%= report?.upazila_id || '' %>">
+              <option value="">Select Upazila</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="local_area_id" class="form-label fw-semibold">Local Area</label>
+            <select id="local_area_id" name="local_area_id" class="form-select" data-loc-area data-selected="<%= report?.local_area_id || '' %>">
+              <option value="">Select Local Area (Optional)</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label for="approximate_location" class="form-label fw-semibold">Approximate Landmark / Location <span class="text-danger">*</span></label>
+            <input type="text" id="approximate_location" name="approximate_location" class="form-control" required value="<%= report?.approximate_location || '' %>" placeholder="e.g. Near Faridpur Bus Terminal Ticket Counter">
+          </div>
+          <div class="col-md-6">
+            <label for="lost_date" class="form-label fw-semibold">Lost Date <span class="text-danger">*</span></label>
+            <input type="date" id="lost_date" name="lost_date" class="form-control" required max="<%= new Date().toISOString().slice(0, 10) %>" value="<%= report?.lost_date ? String(report.lost_date).slice(0, 10) : '' %>">
+          </div>
+          <div class="col-md-6">
+            <label for="lost_time" class="form-label fw-semibold">Approximate Time</label>
+            <input type="time" id="lost_time" name="lost_time" class="form-control" value="<%= report?.lost_time || '' %>">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Pin Approximate Map Area (Optional — exact coordinates are never shown publicly)</label>
+            <div id="lf-location-picker-map" class="lf-map"></div>
+            <input type="hidden" id="latitude" name="latitude" value="<%= report?.latitude || '' %>">
+            <input type="hidden" id="longitude" name="longitude" value="<%= report?.longitude || '' %>">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="lf-privacy-zone mb-4">
+        <legend class="h6 fw-bold mb-2"><i class="bi bi-lock-fill text-warning me-1" aria-hidden="true"></i>3. Private Optional Identifying Information (Encrypted — Never Public)</legend>
+        <p class="small text-muted mb-3">Stored encrypted for your own ownership verification only. Never displayed on public pages.</p>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="serial_number" class="form-label small fw-semibold">Serial Number (Private)</label>
+            <input type="text" id="serial_number" name="serial_number" class="form-control" value="<%= report?.serial_number || '' %>">
+          </div>
+          <div class="col-md-6">
+            <label for="imei" class="form-label small fw-semibold">IMEI Number (Private)</label>
+            <input type="text" id="imei" name="imei" class="form-control" value="<%= report?.imei || '' %>">
+          </div>
+          <div class="col-12">
+            <label for="optional_identifying_info" class="form-label small fw-semibold">Additional Private Ownership Notes</label>
+            <textarea id="optional_identifying_info" name="optional_identifying_info" class="form-control" rows="2"><%= report?.optional_identifying_info || '' %></textarea>
+          </div>
+        </div>
+      </fieldset>
+
+      <% if (mode === 'create') { %>
+        <fieldset class="mb-4">
+          <legend class="h6 fw-bold mb-2">4. Item Photographs (Optional, up to 5 JPG/PNG/WebP, max 5 MB each)</legend>
+          <input
+            type="file"
+            id="images"
+            name="images"
+            class="form-control"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            data-preview-target="lost-images-preview"
+            data-error-target="lost-images-error"
+          >
+          <div class="form-text">Avoid uploading images showing your NID number, phone number, or full IMEI sticker.</div>
+          <div id="lost-images-error" class="alert alert-danger small mt-2 py-2 d-none" role="alert"></div>
+          <div id="lost-images-preview" class="lf-upload-preview-grid" aria-live="polite"></div>
+        </fieldset>
+      <% } %>
+
+      <div class="d-flex justify-content-end gap-2">
+        <a href="<%= mode === 'edit' ? `/lost/${report.id}` : '/dashboard' %>" class="btn btn-lf-outline">Cancel</a>
+        <button type="submit" class="btn btn-lf-lost px-4">
+          <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>
+          <%= mode === 'edit' ? 'Save Lost Report Changes' : 'Submit Lost Item Report' %>
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<%- include('../partials/footer', { includeLeaflet: true, includeAiScript: true, includeDraftScript: mode === 'create' }) %>

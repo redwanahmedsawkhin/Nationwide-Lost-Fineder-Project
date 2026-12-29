@@ -1,0 +1,294 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h1 class="h3 fw-bold mb-1">Local AI Matching &amp; Intelligence Engine</h1>
+            <p class="small text-muted mb-0">100% local, privacy-preserving inference. Zero cloud AI APIs, zero external uploads, deterministic fallback always preserved.</p>
+          </div>
+          <div class="d-flex gap-2">
+            <span class="badge bg-success-subtle text-success border border-success-subtle">
+              <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Offline-Only Runtime
+            </span>
+            <form action="/admin/ai/health-check" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Refresh Health
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Hardware & Cache KPIs -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="lf-card p-3 h-100">
+              <div class="small text-muted">Cached Text Embeddings</div>
+              <div class="fs-4 fw-bold"><%= cacheStats.textEmbCount %></div>
+              <div class="text-muted" style="font-size: 0.75rem;">Active reports: <%= cacheStats.activeReportCount %></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="lf-card p-3 h-100">
+              <div class="small text-muted">Public Image pHashes</div>
+              <div class="fs-4 fw-bold"><%= cacheStats.phashCount %></div>
+              <div class="text-muted" style="font-size: 0.75rem;">CLIP vectors: <%= cacheStats.imageEmbCount %></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="lf-card p-3 h-100">
+              <div class="small text-muted">Host Memory (RSS)</div>
+              <div class="fs-4 fw-bold"><%= health.hardware.processRssMb %> MB</div>
+              <div class="text-muted" style="font-size: 0.75rem;"><%= health.hardware.freeRamGb %> / <%= health.hardware.totalRamGb %> GB RAM free</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="lf-card p-3 h-100">
+              <div class="small text-muted">Local Job Queue</div>
+              <div class="fs-4 fw-bold"><%= queueStats.byStatus.completed %> <span class="fs-6 fw-normal text-muted">done</span></div>
+              <div class="text-muted" style="font-size: 0.75rem;">Queued: <%= queueStats.byStatus.queued %> &bull; Failed: <%= queueStats.byStatus.failed %></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Insights & Explainability Summary (Real Stored DB Metrics) -->
+        <% if (typeof aiInsights !== 'undefined') { %>
+          <div class="lf-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-graph-up-arrow me-1 text-primary" aria-hidden="true"></i>AI Match Insights &amp; Explainability</h2>
+                <p class="small text-muted mb-0">Live statistics from stored local AI analysis and deduplicated notifications (zero invented metrics).</p>
+              </div>
+              <form action="/admin/ai/reprocess-matches" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn btn-outline-primary btn-sm">
+                  <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Reprocess Active Matches
+                </button>
+              </form>
+            </div>
+            <div class="row g-2 small mb-3">
+              <div class="col-6 col-md-2"><div class="border rounded p-2"><div class="text-muted">Analyzed</div><div class="fs-5 fw-bold"><%= cacheStats.attrCount %></div></div></div>
+              <div class="col-6 col-md-2"><div class="border rounded p-2"><div class="text-muted">Strong (90+)</div><div class="fs-5 fw-bold text-success"><%= aiInsights.matchBands.strong_match %></div></div></div>
+              <div class="col-6 col-md-2"><div class="border rounded p-2"><div class="text-muted">Possible (75+)</div><div class="fs-5 fw-bold text-primary"><%= aiInsights.matchBands.possible_match %></div></div></div>
+              <div class="col-6 col-md-2"><div class="border rounded p-2"><div class="text-muted">Low (50–74)</div><div class="fs-5 fw-bold text-warning"><%= aiInsights.matchBands.low_confidence %></div></div></div>
+              <div class="col-6 col-md-2"><div class="border rounded p-2"><div class="text-muted">Below 50</div><div class="fs-5 fw-bold text-muted"><%= aiInsights.matchBands.below_threshold %></div></div></div>
+              <div class="col-6 col-md-2"><div class="border rounded p-2"><div class="text-muted">Notifications</div><div class="fs-5 fw-bold text-info"><%= aiInsights.matchNotificationCount %></div></div></div>
+            </div>
+            <% if (aiInsights.recentMatches.length > 0) { %>
+              <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Recent AI match explanations">
+                <table class="table table-sm small align-middle mb-0">
+                  <thead><tr><th>Pair</th><th>Score &amp; Band</th><th>Text / Visual</th><th>Explanation</th><th></th></tr></thead>
+                  <tbody>
+                    <% aiInsights.recentMatches.forEach((rm) => { %>
+                      <tr>
+                        <td class="text-nowrap font-monospace"><%= rm.lost_case_id %> &harr; <%= rm.found_case_id %></td>
+                        <td class="text-nowrap"><strong><%= Math.round(rm.match_score) %>%</strong> <span class="badge bg-secondary-subtle text-body"><%= humanStatus(rm.match_classification) %></span></td>
+                        <td class="text-nowrap">T: <%= rm.semantic_score !== null ? Math.round(rm.semantic_score) + '%' : '—' %> / V: <%= rm.visual_score !== null ? Math.round(rm.visual_score) + '%' : '—' %></td>
+                        <td class="text-muted" style="max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<%= rm.explanation_text || '' %>"><%= rm.explanation_text || '—' %></td>
+                        <td class="text-end"><a href="/matches/<%= rm.id %>" class="btn btn-outline-secondary btn-sm py-0">View</a></td>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            <% } %>
+          </div>
+        <% } %>
+
+        <!-- Feature Toggles & Safe Model Paths -->
+        <div class="lf-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-3"><i class="bi bi-toggles me-1" aria-hidden="true"></i>Local AI Feature Toggles &amp; Approved Model Paths</h2>
+          <form action="/admin/ai/settings" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="ai_local_enabled" name="ai_local_enabled" value="true" <%= health.config.localAiEnabled ? 'checked' : '' %>>
+                  <label class="form-check-label fw-semibold" for="ai_local_enabled">Enable Local AI Engine</label>
+                  <div class="small text-muted">When disabled, matching uses pure 9-attribute deterministic fallback with zero AI overhead.</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="ai_semantic_text_enabled" name="ai_semantic_text_enabled" value="true" <%= health.config.semanticTextEnabled ? 'checked' : '' %>>
+                  <label class="form-check-label fw-semibold" for="ai_semantic_text_enabled">Multilingual Semantic Text (BN / EN / Banglish)</label>
+                  <div class="small text-muted">Uses local ONNX multilingual Sentence Transformer + trilingual synonym normalization.</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="ai_image_similarity_enabled" name="ai_image_similarity_enabled" value="true" <%= health.config.imageSimilarityEnabled ? 'checked' : '' %>>
+                  <label class="form-check-label fw-semibold" for="ai_image_similarity_enabled">Image Perceptual Hashing (64-bit DCT pHash)</label>
+                  <div class="small text-muted">Detects exact &amp; near-duplicate public photos. Private/sensitive images are always excluded.</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="ai_visual_embedding_enabled" name="ai_visual_embedding_enabled" value="true" <%= health.config.visualEmbeddingEnabled ? 'checked' : '' %>>
+                  <label class="form-check-label fw-semibold" for="ai_visual_embedding_enabled">Local OpenCLIP Visual Embeddings</label>
+                  <div class="small text-muted">Optional local visual semantic similarity for eligible public photos on CPU.</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="ai_ocr_enabled" name="ai_ocr_enabled" value="true" <%= health.config.ocrEnabled ? 'checked' : '' %>>
+                  <label class="form-check-label fw-semibold" for="ai_ocr_enabled">Opt-in Local Tesseract OCR (Public Photos Only)</label>
+                  <div class="small text-muted">Disabled by default. Never runs on private evidence/ID images and auto-redacts PII.</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="ai_ocr_allow_bengali" name="ai_ocr_allow_bengali" value="true" <%= health.config.ocrAllowBengali ? 'checked' : '' %>>
+                  <label class="form-check-label fw-semibold" for="ai_ocr_allow_bengali">Include Bengali OCR Language Data</label>
+                  <div class="small text-muted">Requires local <code>ben.traineddata</code> in <code>storage/ai-models/tessdata/</code>.</div>
+                </div>
+              </div>
+            </div>
+
+            <hr class="my-3">
+            <div class="small text-muted mb-2">
+              Approved Local Model Root: <code class="text-break"><%= health.modelsRoot %></code>
+              (path traversal &amp; absolute paths outside this directory are strictly blocked)
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label for="ai_text_model_path" class="form-label small fw-semibold">Text Embedding Model Subpath</label>
+                <input type="text" id="ai_text_model_path" name="ai_text_model_path" class="form-control form-control-sm font-monospace" required value="<%= health.config.textModelPath %>">
+              </div>
+              <div class="col-md-4">
+                <label for="ai_image_model_path" class="form-label small fw-semibold">CLIP Image Model Subpath</label>
+                <input type="text" id="ai_image_model_path" name="ai_image_model_path" class="form-control form-control-sm font-monospace" required value="<%= health.config.imageModelPath %>">
+              </div>
+              <div class="col-md-4">
+                <label for="ai_ocr_lang_path" class="form-label small fw-semibold">Tesseract Data Subpath</label>
+                <input type="text" id="ai_ocr_lang_path" name="ai_ocr_lang_path" class="form-control form-control-sm font-monospace" required value="<%= health.config.ocrLangPath %>">
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-lf-primary btn-sm">
+              <i class="bi bi-save me-1" aria-hidden="true"></i>Save Local AI Settings
+            </button>
+          </form>
+        </div>
+
+        <!-- Model Registry & Health Table -->
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h6 fw-bold mb-0"><i class="bi bi-hdd-stack me-1" aria-hidden="true"></i>Local Model Availability &amp; Runtime Metrics</h2>
+            <span class="small text-muted">CPU: <%= health.hardware.cpuModel %> (<%= health.hardware.cpuCores %> threads)</span>
+          </div>
+          <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Local AI model health">
+            <table class="table table-sm small align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Disk</th>
+                  <th>Runs</th>
+                  <th>Avg Latency</th>
+                  <th>Last Error</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% Object.values(health.models).forEach((m) => { %>
+                  <tr>
+                    <td>
+                      <div class="fw-semibold"><%= m.name %></div>
+                      <div class="font-monospace text-muted" style="font-size: 0.72rem;"><%= m.relativePath %></div>
+                    </td>
+                    <td>
+                      <span class="badge <%= m.kind === 'neural_ml_inference' ? 'bg-primary-subtle text-primary' : (m.kind === 'local_ocr_engine' ? 'bg-info-subtle text-info' : 'bg-secondary-subtle text-body') %>">
+                        <%= m.kind === 'neural_ml_inference' ? 'ML Neural' : (m.kind === 'local_ocr_engine' ? 'Local OCR' : 'Deterministic') %>
+                      </span>
+                    </td>
+                    <td>
+                      <span class="badge <%= m.status === 'ready' ? 'bg-success' : (m.status === 'disabled' ? 'bg-secondary' : 'bg-warning text-dark') %>">
+                        <%= m.status %>
+                      </span>
+                      <% if (m.loaded) { %><span class="badge bg-info text-dark ms-1">Loaded</span><% } %>
+                    </td>
+                    <td><%= m.diskSizeMb > 0 ? `${m.diskSizeMb} MB` : 'Built-in' %></td>
+                    <td><%= m.metrics.inferenceCount %> <% if (m.metrics.errorCount > 0) { %><span class="text-danger">(<%= m.metrics.errorCount %> err)</span><% } %></td>
+                    <td><%= m.metrics.avgLatencyMs !== null ? `${m.metrics.avgLatencyMs} ms` : '—' %></td>
+                    <td class="text-danger" style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<%= m.metrics.lastError || '' %>">
+                      <%= m.metrics.lastError || '—' %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <div class="small text-muted mt-3">
+            To install or update local model weights offline, run <code>npm run ai:download-models</code> from the server terminal. Models are never downloaded automatically during web requests.
+          </div>
+        </div>
+
+        <!-- Maintenance Actions: Rebuild Embeddings & Clear Derived Caches -->
+        <div class="lf-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-3"><i class="bi bi-wrench-adjustable me-1" aria-hidden="true"></i>Derived AI Cache &amp; Index Maintenance</h2>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-7">
+              <form action="/admin/ai/rebuild-embeddings" method="POST" class="d-flex flex-wrap gap-2 align-items-end">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div>
+                  <label for="limit_per_type" class="form-label small mb-1">Reports per type (max 200)</label>
+                  <input type="number" id="limit_per_type" name="limit_per_type" class="form-control form-control-sm" value="50" min="5" max="200" style="width: 110px;">
+                </div>
+                <input type="hidden" name="mode" value="async">
+                <button type="submit" class="btn btn-outline-primary btn-sm">
+                  <i class="bi bi-cpu me-1" aria-hidden="true"></i>Rebuild Missing Embeddings (Queued)
+                </button>
+              </form>
+            </div>
+            <div class="col-md-5 text-md-end">
+              <form action="/admin/ai/clear-cache" method="POST" onsubmit="return confirm('Clear all derived AI embeddings, pHashes, and attributes caches? Real reports, claims, and users are NOT affected.');">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                  <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Clear Derived AI Caches
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Bounded Background Jobs -->
+        <div class="lf-card p-4">
+          <h2 class="h6 fw-bold mb-3"><i class="bi bi-list-task me-1" aria-hidden="true"></i>Recent Local AI Background Jobs</h2>
+          <% if (queueStats.recentJobs.length === 0) { %>
+            <p class="small text-muted mb-0">No background AI jobs have been queued yet.</p>
+          <% } else { %>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Local AI job queue history">
+              <table class="table table-sm small align-middle mb-0">
+                <thead>
+                  <tr><th>ID</th><th>Job Type</th><th>Target</th><th>Status</th><th>Attempts</th><th>Duration</th><th>Error</th></tr>
+                </thead>
+                <tbody>
+                  <% queueStats.recentJobs.forEach((j) => { %>
+                    <tr>
+                      <td class="font-monospace">#<%= j.id %></td>
+                      <td class="font-monospace"><%= j.job_type %></td>
+                      <td><%= j.report_type ? `${j.report_type} #${j.report_id}` : 'Batch' %></td>
+                      <td><span class="badge <%= statusBadgeClass(j.status) %>"><%= j.status %></span></td>
+                      <td><%= j.attempts %> / <%= j.max_attempts %></td>
+                      <td><%= j.duration_ms !== null ? `${j.duration_ms} ms` : '—' %></td>
+                      <td class="text-danger" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<%= j.error_message || '' %>"><%= j.error_message || '—' %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

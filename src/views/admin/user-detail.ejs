@@ -1,0 +1,517 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <nav aria-label="breadcrumb" class="mb-2">
+          <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item"><a href="/admin">Admin</a></li>
+            <li class="breadcrumb-item"><a href="/admin/users">User Management</a></li>
+            <li class="breadcrumb-item active" aria-current="page">User #<%= target.id %></li>
+          </ol>
+        </nav>
+
+        <!-- Header Card -->
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div class="d-flex align-items-center gap-3">
+              <% if (target.avatar_url) { %>
+                <img src="<%= target.avatar_url %>" alt="" class="lf-avatar-circle lf-avatar-lg" width="56" height="56">
+              <% } else { %>
+                <span class="lf-avatar-circle lf-avatar-lg" aria-hidden="true"><%= String(target.full_name || 'U').trim().charAt(0).toUpperCase() %></span>
+              <% } %>
+              <div>
+                <h1 class="h4 fw-bold mb-1">
+                  <%= target.full_name %>
+                  <span class="font-monospace text-muted fw-normal small">#<%= target.id %></span>
+                </h1>
+                <div class="small text-muted mb-2"><%= target.email %> <%= target.phone ? ' · ' + target.phone : '' %></div>
+                <div class="d-flex flex-wrap gap-1">
+                  <span class="badge <%= target.role_name === 'super_admin' ? 'bg-dark' : (target.role_name === 'admin' ? 'bg-primary' : (target.role_name === 'moderator' ? 'bg-info text-dark' : 'bg-secondary')) %>">
+                    <%= target.role_display_name %>
+                  </span>
+                  <% if (target.deleted_at) { %>
+                    <span class="badge bg-secondary"><%= target.is_anonymized ? 'Permanently Anonymized' : 'Soft-Deleted / Deactivated' %></span>
+                  <% } else { %>
+                    <span class="badge <%= statusBadgeClass(target.account_status) %>"><%= humanStatus(target.account_status) %></span>
+                  <% } %>
+                  <% if (Number(target.is_email_verified) === 1) { %>
+                    <span class="badge bg-success"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>Email Verified</span>
+                  <% } else { %>
+                    <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1" aria-hidden="true"></i>Email Unverified</span>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="/admin/users" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Users</a>
+              <% if (permissions.canSuspend) { %>
+                <% if (target.account_status === 'active' && !target.deleted_at) { %>
+                  <button type="button" class="btn btn-warning btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#lfDetailSuspendModal">
+                    <i class="bi bi-pause-circle me-1" aria-hidden="true"></i>Suspend Account
+                  </button>
+                <% } else if (!target.is_anonymized) { %>
+                  <form action="/admin/users/<%= target.id %>/reactivate" method="POST" class="d-inline">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn btn-success btn-sm fw-semibold">
+                      <i class="bi bi-play-circle me-1" aria-hidden="true"></i>Reactivate Account
+                    </button>
+                  </form>
+                <% } %>
+              <% } %>
+            </div>
+          </div>
+
+          <% if (target.account_status === 'suspended' && !target.deleted_at) { %>
+            <div class="alert alert-danger small mt-3 mb-0">
+              <div class="fw-semibold"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Account Currently Suspended</div>
+              <div><strong>Reason:</strong> <%= target.suspension_reason || 'No reason recorded' %></div>
+              <div class="text-muted mt-1">
+                Suspended on <%= formatDateTime(target.suspended_at) %>
+                <% if (target.suspended_by_name) { %> by <strong><%= target.suspended_by_name %></strong><% } %>
+                <% if (target.suspension_expires_at) { %> · Auto-reactivation: <strong><%= formatDateTime(target.suspension_expires_at) %></strong><% } %>
+              </div>
+            </div>
+          <% } %>
+
+          <% if (target.deleted_at) { %>
+            <div class="alert alert-secondary small mt-3 mb-0">
+              <div class="fw-semibold"><%= target.is_anonymized ? 'Account Permanently Anonymized' : 'Account Deactivated / Soft-Deleted' %></div>
+              <div><strong>Reason:</strong> <%= target.deletion_reason || 'No reason recorded' %></div>
+              <div class="text-muted mt-1">
+                Deleted on <%= formatDateTime(target.deleted_at) %>
+                <% if (target.deleted_by_name) { %> by <strong><%= target.deleted_by_name %></strong><% } %>
+              </div>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Activity KPI Strip -->
+        <div class="row g-2 mb-4">
+          <div class="col-4 col-md-2"><div class="lf-stat-card"><div class="lf-stat-label">Lost Reports</div><div class="lf-stat-value"><%= deps.lostReports %></div></div></div>
+          <div class="col-4 col-md-2"><div class="lf-stat-card"><div class="lf-stat-label">Found Reports</div><div class="lf-stat-value"><%= deps.foundReports %></div></div></div>
+          <div class="col-4 col-md-2"><div class="lf-stat-card"><div class="lf-stat-label">Claims</div><div class="lf-stat-value"><%= deps.claims %></div></div></div>
+          <div class="col-4 col-md-2"><div class="lf-stat-card"><div class="lf-stat-label">Recoveries</div><div class="lf-stat-value text-success"><%= deps.recoveries %></div></div></div>
+          <div class="col-4 col-md-2"><div class="lf-stat-card"><div class="lf-stat-label">Messages Sent</div><div class="lf-stat-value"><%= deps.messages %></div></div></div>
+          <div class="col-4 col-md-2"><div class="lf-stat-card"><div class="lf-stat-label">Trust Score</div><div class="lf-stat-value"><%= target.trust_score || 50 %></div></div></div>
+        </div>
+
+        <div class="row g-4">
+          <!-- Left Column: Account Info, Email Verification, Edit & Role -->
+          <div class="col-lg-5">
+            <!-- Profile & Account Summary -->
+            <div class="lf-card p-3 mb-4">
+              <h2 class="h6 fw-bold mb-3">Account &amp; Profile Summary</h2>
+              <dl class="row small mb-0">
+                <dt class="col-5 text-muted">User ID</dt><dd class="col-7 font-monospace">#<%= target.id %></dd>
+                <dt class="col-5 text-muted">Email</dt><dd class="col-7 text-break"><%= target.email %></dd>
+                <dt class="col-5 text-muted">Phone</dt><dd class="col-7"><%= target.phone || 'Not provided' %></dd>
+                <dt class="col-5 text-muted">Location</dt><dd class="col-7"><%= [target.upazila_name, target.district_name, target.division_name].filter(Boolean).join(', ') || 'Not set' %></dd>
+                <dt class="col-5 text-muted">Language</dt><dd class="col-7"><%= target.preferred_language === 'bn' ? 'বাংলা (bn)' : 'English (en)' %></dd>
+                <dt class="col-5 text-muted">Joined</dt><dd class="col-7"><%= formatDateTime(target.created_at) %></dd>
+                <dt class="col-5 text-muted">Last Login</dt><dd class="col-7"><%= target.last_login_at ? formatDateTime(target.last_login_at) : 'Never logged in' %></dd>
+              </dl>
+            </div>
+
+            <!-- Email Verification Management -->
+            <div class="lf-card p-3 mb-4">
+              <h2 class="h6 fw-bold mb-3">Email Verification Management</h2>
+              <dl class="row small mb-3">
+                <dt class="col-6 text-muted">Status</dt>
+                <dd class="col-6">
+                  <% if (Number(target.is_email_verified) === 1) { %>
+                    <span class="badge bg-success">Verified</span>
+                  <% } else { %>
+                    <span class="badge bg-warning text-dark">Unverified</span>
+                  <% } %>
+                </dd>
+                <dt class="col-6 text-muted">Verification Date</dt>
+                <dd class="col-6"><%= target.email_verified_at ? formatDateTime(target.email_verified_at) : '—' %></dd>
+                <dt class="col-6 text-muted">Last Email Sent</dt>
+                <dd class="col-6"><%= target.email_verification_sent_at ? formatDateTime(target.email_verification_sent_at) : 'Never' %></dd>
+                <dt class="col-6 text-muted">Attempts (24h)</dt>
+                <dd class="col-6 font-monospace"><%= target.verification_attempts || 0 %> / 5</dd>
+              </dl>
+              <div class="d-grid gap-2">
+                <% if (permissions.canResendVerification) { %>
+                  <form action="/admin/users/<%= target.id %>/resend-verification" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                      <i class="bi bi-envelope-arrow-up me-1" aria-hidden="true"></i>Resend Verification Email
+                    </button>
+                  </form>
+                <% } %>
+                <% if (permissions.canResetVerification) { %>
+                  <button type="button" class="btn btn-outline-warning btn-sm w-100" data-bs-toggle="modal" data-bs-target="#lfResetVerificationModal">
+                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset Verification Status
+                  </button>
+                <% } %>
+              </div>
+              <p class="text-muted mt-2 mb-0" style="font-size: 0.75rem;">
+                Verification tokens and hashes are never exposed. Mandatory email verification cannot be bypassed through login.
+              </p>
+            </div>
+
+            <!-- Edit Permitted Profile Information -->
+            <% if (permissions.canEdit) { %>
+              <div class="lf-card p-3 mb-4">
+                <h2 class="h6 fw-bold mb-3">Edit User Details</h2>
+                <form action="/admin/users/<%= target.id %>/edit" method="POST">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <div class="mb-2">
+                    <label for="edit-full-name" class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+                    <input type="text" id="edit-full-name" name="full_name" class="form-control form-control-sm" minlength="2" maxlength="120" required value="<%= target.full_name %>">
+                  </div>
+                  <div class="mb-2">
+                    <label for="edit-phone" class="form-label small fw-semibold">Phone Number</label>
+                    <input type="tel" id="edit-phone" name="phone" class="form-control form-control-sm" value="<%= target.phone || '' %>" placeholder="+8801XXXXXXXXX">
+                  </div>
+                  <div class="mb-2">
+                    <label for="edit-lang" class="form-label small fw-semibold">Preferred Language</label>
+                    <select id="edit-lang" name="preferred_language" class="form-select form-select-sm">
+                      <option value="en" <%= target.preferred_language !== 'bn' ? 'selected' : '' %>>English</option>
+                      <option value="bn" <%= target.preferred_language === 'bn' ? 'selected' : '' %>>বাংলা</option>
+                    </select>
+                  </div>
+                  <div class="mb-2">
+                    <label for="edit-bio" class="form-label small fw-semibold">Bio / Notes</label>
+                    <textarea id="edit-bio" name="bio" class="form-control form-control-sm" rows="2" maxlength="500"><%= target.bio || '' %></textarea>
+                  </div>
+                  <div class="mb-3">
+                    <label for="edit-reason" class="form-label small fw-semibold">Audit Reason</label>
+                    <input type="text" id="edit-reason" name="reason" class="form-control form-control-sm" placeholder="Reason for profile edit (recorded in audit log)">
+                  </div>
+                  <button type="submit" class="btn btn-lf-primary btn-sm w-100">Save User Changes</button>
+                </form>
+              </div>
+            <% } %>
+
+            <!-- Role & Permission Management -->
+            <% if (permissions.canChangeRole) { %>
+              <div class="lf-card p-3 mb-4">
+                <h2 class="h6 fw-bold mb-2">Role &amp; Permission Management</h2>
+                <p class="small text-muted mb-3">
+                  <%= permissions.canAssignAdminRoles ? 'As Super Admin, you may assign any compatible role.' : 'Only a Super Admin can grant or modify Administrator / Super Admin roles.' %>
+                </p>
+                <form action="/admin/users/<%= target.id %>/role" method="POST">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <div class="mb-2">
+                    <label for="role-select" class="form-label small fw-semibold">Assigned Role</label>
+                    <select id="role-select" name="role_name" class="form-select form-select-sm">
+                      <% roles.forEach((r) => { %>
+                        <% const restricted = ['super_admin', 'admin'].includes(r.name) && !permissions.canAssignAdminRoles; %>
+                        <% if (!restricted || r.name === target.role_name) { %>
+                          <option value="<%= r.name %>" <%= target.role_name === r.name ? 'selected' : '' %>><%= r.display_name %></option>
+                        <% } %>
+                      <% }) %>
+                    </select>
+                  </div>
+                  <div class="mb-3">
+                    <label for="role-reason" class="form-label small fw-semibold">Reason for Role Change</label>
+                    <input type="text" id="role-reason" name="reason" class="form-control form-control-sm" placeholder="e.g., Promoted to community moderator">
+                  </div>
+                  <button type="submit" class="btn btn-outline-primary btn-sm w-100">Update Role</button>
+                </form>
+              </div>
+            <% } %>
+
+            <!-- Danger Zone: Soft Delete & Permanent Delete -->
+            <% if (permissions.canDeactivate || permissions.canPermanentDelete) { %>
+              <div class="lf-card p-3 border-danger">
+                <h2 class="h6 fw-bold text-danger mb-2"><i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i>Account Removal Controls</h2>
+                <p class="small text-muted mb-3">
+                  Linked operational records: <strong><%= deps.totalOperational %></strong>
+                  (<%= deps.lostReports %> lost, <%= deps.foundReports %> found, <%= deps.claims %> claims, <%= deps.recoveries %> recoveries, <%= deps.messages %> messages).
+                  <% if (deps.totalOperational > 0) { %>
+                    Permanent deletion will <strong>permanently anonymize &amp; erase PII</strong> while preserving database &amp; audit integrity.
+                  <% } else { %>
+                    Because this user has 0 linked operational records, permanent deletion will <strong>hard-delete the account row</strong> while preserving audit logs.
+                  <% } %>
+                </p>
+                <div class="d-grid gap-2">
+                  <% if (permissions.canDeactivate) { %>
+                    <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#lfDeactivateModal">
+                      <i class="bi bi-person-slash me-1" aria-hidden="true"></i>Deactivate / Soft Delete
+                    </button>
+                  <% } %>
+                  <% if (permissions.canPermanentDelete) { %>
+                    <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#lfDetailPermanentDeleteModal">
+                      <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Permanently Delete User
+                    </button>
+                  <% } %>
+                </div>
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Right Column: Activity & User Audit Log -->
+          <div class="col-lg-7">
+            <div class="lf-card p-3 mb-4">
+              <h2 class="h6 fw-bold mb-3">Reports, Claims &amp; Recoveries</h2>
+              <ul class="nav nav-tabs small mb-3" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-lost" type="button" role="tab">Lost (<%= lostReports.length %>)</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-found" type="button" role="tab">Found (<%= foundReports.length %>)</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-claims" type="button" role="tab">Claims (<%= claims.length %>)</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-notifs" type="button" role="tab">Notifications (<%= notifications.length %>)</button>
+                </li>
+              </ul>
+
+              <div class="tab-content small">
+                <div class="tab-pane fade show active" id="tab-lost" role="tabpanel">
+                  <% if (lostReports.length === 0) { %>
+                    <p class="text-muted mb-0">No lost reports filed by this user.</p>
+                  <% } else { %>
+                    <div class="list-group list-group-flush">
+                      <% lostReports.forEach((r) => { %>
+                        <a href="/lost/<%= r.id %>" class="list-group-item list-group-item-action bg-transparent px-0 d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="fw-semibold"><%= r.item_name %></div>
+                            <div class="text-muted" style="font-size: 0.78rem;"><%= r.case_id %> · <%= r.district_name %> · <%= formatDate(r.lost_date) %></div>
+                          </div>
+                          <span class="badge <%= statusBadgeClass(r.report_status) %>"><%= humanStatus(r.report_status) %></span>
+                        </a>
+                      <% }) %>
+                    </div>
+                  <% } %>
+                </div>
+
+                <div class="tab-pane fade" id="tab-found" role="tabpanel">
+                  <% if (foundReports.length === 0) { %>
+                    <p class="text-muted mb-0">No found reports filed by this user.</p>
+                  <% } else { %>
+                    <div class="list-group list-group-flush">
+                      <% foundReports.forEach((r) => { %>
+                        <a href="/found/<%= r.id %>" class="list-group-item list-group-item-action bg-transparent px-0 d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="fw-semibold"><%= r.item_name %></div>
+                            <div class="text-muted" style="font-size: 0.78rem;"><%= r.case_id %> · <%= r.district_name %> · <%= formatDate(r.found_date) %></div>
+                          </div>
+                          <span class="badge <%= statusBadgeClass(r.report_status) %>"><%= humanStatus(r.report_status) %></span>
+                        </a>
+                      <% }) %>
+                    </div>
+                  <% } %>
+                </div>
+
+                <div class="tab-pane fade" id="tab-claims" role="tabpanel">
+                  <% if (claims.length === 0) { %>
+                    <p class="text-muted mb-0">No ownership claims submitted by this user.</p>
+                  <% } else { %>
+                    <div class="list-group list-group-flush">
+                      <% claims.forEach((cl) => { %>
+                        <a href="/claims/<%= cl.id %>" class="list-group-item list-group-item-action bg-transparent px-0 d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="fw-semibold"><%= cl.item_name %> (<%= cl.claim_code %>)</div>
+                            <div class="text-muted" style="font-size: 0.78rem;">Found Case: <%= cl.found_case_id %> · <%= formatDate(cl.created_at) %></div>
+                          </div>
+                          <span class="badge <%= statusBadgeClass(cl.claim_status) %>"><%= humanStatus(cl.claim_status) %></span>
+                        </a>
+                      <% }) %>
+                    </div>
+                  <% } %>
+                </div>
+
+                <div class="tab-pane fade" id="tab-notifs" role="tabpanel">
+                  <% if (notifications.length === 0) { %>
+                    <p class="text-muted mb-0">No recent notifications.</p>
+                  <% } else { %>
+                    <ul class="list-group list-group-flush">
+                      <% notifications.forEach((n) => { %>
+                        <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                          <span><%= n.title %></span>
+                          <span class="text-muted text-nowrap ms-2"><%= formatDateTime(n.created_at) %></span>
+                        </li>
+                      <% }) %>
+                    </ul>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+
+            <!-- User-Specific Immutable Audit Log -->
+            <div class="lf-card p-3">
+              <h2 class="h6 fw-bold mb-3">Account Activity &amp; Administrative Audit Log (<%= auditLogs.length %>)</h2>
+              <% if (auditLogs.length === 0) { %>
+                <p class="small text-muted mb-0">No audit events recorded for this user yet.</p>
+              <% } else { %>
+                <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="User audit log">
+                  <table class="table table-sm small align-middle mb-0">
+                    <thead>
+                      <tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Status</th><th>Reason</th></tr>
+                    </thead>
+                    <tbody>
+                      <% auditLogs.forEach((al) => { %>
+                        <tr>
+                          <td class="text-nowrap"><%= formatDateTime(al.created_at) %></td>
+                          <td><%= al.actor_name || 'System' %></td>
+                          <td class="font-monospace"><%= al.action %></td>
+                          <td>
+                            <span class="badge <%= al.status === 'failure' ? 'bg-danger' : 'bg-success' %>"><%= al.status || 'success' %></span>
+                          </td>
+                          <td class="text-muted"><%= al.reason || '—' %></td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Detail Suspend Modal -->
+<% if (permissions.canSuspend) { %>
+<div class="modal" id="lfDetailSuspendModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form action="/admin/users/<%= target.id %>/suspend" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="modal-header">
+          <h2 class="modal-title h5 fw-bold">Suspend <%= target.full_name %></h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted">Active sessions and real-time sockets will be terminated immediately.</p>
+          <div class="mb-3">
+            <label for="detail-suspend-reason" class="form-label small fw-semibold">Suspension Reason <span class="text-danger">*</span></label>
+            <textarea id="detail-suspend-reason" name="reason" class="form-control form-control-sm" rows="2" minlength="3" maxlength="500" required></textarea>
+          </div>
+          <div class="mb-0">
+            <label for="detail-suspend-expiry" class="form-label small fw-semibold">Optional Suspension Expiry</label>
+            <input type="datetime-local" id="detail-suspend-expiry" name="suspension_expires_at" class="form-control form-control-sm">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning btn-sm fw-semibold">Suspend Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<!-- Reset Email Verification Modal -->
+<% if (permissions.canResetVerification) { %>
+<div class="modal" id="lfResetVerificationModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form action="/admin/users/<%= target.id %>/reset-verification" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="modal-header">
+          <h2 class="modal-title h5 fw-bold">Reset Email Verification Status</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted">This will mark <strong><%= target.email %></strong> as unverified, revoke active sessions, and require the user to verify their email before logging in again.</p>
+          <div class="mb-3">
+            <label for="reset-verif-reason" class="form-label small fw-semibold">Reason <span class="text-danger">*</span></label>
+            <input type="text" id="reset-verif-reason" name="reason" class="form-control form-control-sm" minlength="3" maxlength="500" required>
+          </div>
+          <div class="mb-0">
+            <label for="reset-verif-confirm" class="form-label small fw-semibold">Type <code>RESET</code> to confirm <span class="text-danger">*</span></label>
+            <input type="text" id="reset-verif-confirm" name="confirm_reset" class="form-control form-control-sm font-monospace" data-confirm-word="RESET" data-confirm-target="lfResetVerifBtn" autocomplete="off" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" id="lfResetVerifBtn" class="btn btn-warning btn-sm fw-semibold" disabled>Reset Verification</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<!-- Deactivate / Soft Delete Modal -->
+<% if (permissions.canDeactivate) { %>
+<div class="modal" id="lfDeactivateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form action="/admin/users/<%= target.id %>/deactivate" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="modal-header">
+          <h2 class="modal-title h5 fw-bold">Deactivate / Soft Delete Account</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted">Soft-deletes <strong><%= target.full_name %></strong> (<%= target.email %>), revokes all sessions, and hides the user from active lists while preserving reports, claims, and audit logs.</p>
+          <div class="mb-3">
+            <label for="deact-reason" class="form-label small fw-semibold">Reason <span class="text-danger">*</span></label>
+            <input type="text" id="deact-reason" name="reason" class="form-control form-control-sm" minlength="3" maxlength="500" required>
+          </div>
+          <div class="mb-0">
+            <label for="deact-confirm" class="form-label small fw-semibold">Type <code>DEACTIVATE</code> to confirm <span class="text-danger">*</span></label>
+            <input type="text" id="deact-confirm" name="confirm_deactivate" class="form-control form-control-sm font-monospace" data-confirm-word="DEACTIVATE" data-confirm-target="lfDeactConfirmBtn" autocomplete="off" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" id="lfDeactConfirmBtn" class="btn btn-warning btn-sm fw-semibold" disabled>Deactivate Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<!-- Permanent Delete Modal -->
+<% if (permissions.canPermanentDelete) { %>
+<div class="modal" id="lfDetailPermanentDeleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger">
+      <form action="/admin/users/<%= target.id %>/delete-permanent" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="modal-header">
+          <h2 class="modal-title h5 fw-bold text-danger"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Permanently Delete User #<%= target.id %></h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger small mb-3">
+            <strong>Irreversible Action:</strong>
+            <div>User: <strong><%= target.full_name %></strong> (<%= target.email %>, ID #<%= target.id %>)</div>
+            <div class="mt-1">
+              <% if (deps.totalOperational > 0) { %>
+                This user has <%= deps.totalOperational %> linked operational record(s). All PII and credentials will be permanently anonymized inside a transaction while preserving audit &amp; foreign-key integrity.
+              <% } else { %>
+                This user has 0 linked operational records and will be permanently deleted inside a transaction while preserving audit history.
+              <% } %>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="perm-del-reason" class="form-label small fw-semibold">Reason <span class="text-danger">*</span></label>
+            <input type="text" id="perm-del-reason" name="reason" class="form-control form-control-sm" minlength="3" maxlength="500" required>
+          </div>
+          <div class="mb-3">
+            <label for="perm-del-word" class="form-label small fw-semibold">Type <code>DELETE</code> to confirm <span class="text-danger">*</span></label>
+            <input type="text" id="perm-del-word" name="confirm_text" class="form-control form-control-sm font-monospace" data-confirm-word="DELETE" data-confirm-target="lfDetailPermDeleteBtn" autocomplete="off" required placeholder="DELETE">
+          </div>
+          <div class="mb-0">
+            <label for="perm-del-pass" class="form-label small fw-semibold">Confirm Your Administrator Password <span class="text-danger">*</span></label>
+            <input type="password" id="perm-del-pass" name="admin_password" class="form-control form-control-sm" autocomplete="current-password" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" id="lfDetailPermDeleteBtn" class="btn btn-danger btn-sm fw-semibold" disabled>Permanently Delete User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<%- include('../partials/footer', { includeAdminUsersScript: true }) %>

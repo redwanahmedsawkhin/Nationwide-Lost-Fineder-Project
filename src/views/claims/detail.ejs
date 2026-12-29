@@ -1,0 +1,484 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <a href="/claims" class="small text-decoration-none">&larr; Back to Claims &amp; Verification</a>
+        <h1 class="h2 fw-bold mt-1 mb-0">
+          Claim <%= claim.claim_code %>
+          <span class="badge <%= statusBadgeClass(claim.claim_status) %> fs-6 align-middle ms-2"><%= humanStatus(claim.claim_status) %></span>
+          <span class="badge bg-secondary-subtle text-body border fs-6 align-middle ms-1"><%= humanClaimType(claim.claim_type) %></span>
+          <% if (claim.is_disputed) { %><span class="badge bg-danger fs-6 align-middle ms-1">Disputed</span><% } %>
+        </h1>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/claims/<%= claim.id %>/receipt" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-printer me-1" aria-hidden="true"></i>Claim Receipt
+        </a>
+        <% if (conversation) { %>
+          <a href="/chat/<%= conversation.id %>" class="btn btn-lf-secondary">
+            <i class="bi bi-chat-dots me-1" aria-hidden="true"></i>Open Secure Chat
+          </a>
+        <% } else if (['approved', 'accepted', 'completed'].includes(claim.claim_status) || canReview) { %>
+          <form action="/chat/claim/<%= claim.id %>" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-lf-secondary">
+              <i class="bi bi-chat-dots me-1" aria-hidden="true"></i>Start Secure Chat
+            </button>
+          </form>
+        <% } %>
+        <% if (isClaimant && ['pending', 'under_review', 'more_info_required'].includes(claim.claim_status)) { %>
+          <button type="button" class="btn btn-outline-danger btn-sm" data-open-dialog="cancel-claim-dialog">
+            <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Cancel Claim
+          </button>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (claim.is_disputed) { %>
+      <div class="alert alert-danger small mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
+        <strong>Disputed Claim Notice:</strong> <%= claim.dispute_reason || 'Multiple claimants or conflicting ownership evidence detected. Administrator approval is required to resolve disputed claims.' %>
+      </div>
+    <% } %>
+
+    <% if (claim.claim_status === 'more_info_required' && claim.more_info_request_note) { %>
+      <div class="alert alert-warning small mb-4" role="alert">
+        <i class="bi bi-question-circle-fill me-1" aria-hidden="true"></i>
+        <strong>More Information Requested:</strong> <%= claim.more_info_request_note %>
+      </div>
+    <% } %>
+
+    <% if (claim.claim_status === 'rejected' && claim.rejection_reason) { %>
+      <div class="alert alert-danger small mb-4" role="alert">
+        <i class="bi bi-x-octagon-fill me-1" aria-hidden="true"></i>
+        <strong>Rejection Reason:</strong> <%= claim.rejection_reason %>
+      </div>
+    <% } %>
+
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <!-- Claim Details & Submitted Proof -->
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <h2 class="h5 fw-bold mb-0">
+              <%= claim.item_name %>
+              (<a href="/<%= parties.targetReportType %>/<%= parties.targetReportId %>" class="text-decoration-none font-monospace"><%= parties.targetCaseId %></a>)
+            </h2>
+            <span class="small text-muted">Submitted <%= formatDateTime(claim.created_at) %></span>
+          </div>
+
+          <div class="small text-muted mb-3">
+            Category: <strong><%= claim.category_name %></strong> &bull;
+            District: <strong><%= claim.district_name %></strong> &bull;
+            Claimant: <strong><%= claim.claimant_name %></strong>
+            <% if (claim.claimant_email_verified) { %><span class="badge bg-success-subtle text-success ms-1">Email Verified</span><% } %>
+            <% if (claim.claimant_phone_verified) { %><span class="badge bg-success-subtle text-success ms-1">Phone Verified</span><% } %>
+            <% if (claim.claimant_recovery_count > 0) { %><span class="badge bg-info-subtle text-info ms-1"><%= claim.claimant_recovery_count %> Recoveries</span><% } %>
+          </div>
+
+          <% if (claim.claim_type === 'FOUND_BY_CLAIMANT') { %>
+            <div class="row g-2 small mb-3">
+              <div class="col-sm-4">
+                <div class="p-3 bg-body-tertiary rounded h-100">
+                  <div class="text-muted">Physical Possession</div>
+                  <div class="fw-bold text-success"><%= Number(claim.has_item_physically) === 1 ? 'Yes — Currently Has Item' : 'No' %></div>
+                </div>
+              </div>
+              <div class="col-sm-4">
+                <div class="p-3 bg-body-tertiary rounded h-100">
+                  <div class="text-muted">Where Found</div>
+                  <div class="fw-semibold"><%= claim.found_location_text || '—' %></div>
+                </div>
+              </div>
+              <div class="col-sm-4">
+                <div class="p-3 bg-body-tertiary rounded h-100">
+                  <div class="text-muted">When Found</div>
+                  <div class="fw-semibold"><%= formatDate(claim.found_date) %></div>
+                </div>
+              </div>
+            </div>
+            <% if (claim.claimant_message) { %>
+              <h3 class="h6 fw-bold">Message to Original Owner</h3>
+              <p class="small mb-3"><%= claim.claimant_message %></p>
+            <% } %>
+          <% } else { %>
+            <h3 class="h6 fw-bold">Claimant's Ownership Statement</h3>
+            <p class="small mb-3"><%= claim.ownership_statement %></p>
+
+            <% if (claim.private_identifying_feature) { %>
+              <div class="p-3 bg-body-tertiary rounded small mb-3 border-start border-3 border-primary">
+                <div class="fw-bold mb-1"><i class="bi bi-lock me-1" aria-hidden="true"></i>Private Identifying Feature (Encrypted)</div>
+                <div><%= claim.private_identifying_feature %></div>
+              </div>
+            <% } %>
+
+            <% if (claim.claimant_message) { %>
+              <h3 class="h6 fw-bold">Additional Message</h3>
+              <p class="small mb-3"><%= claim.claimant_message %></p>
+            <% } %>
+          <% } %>
+
+          <% if (claim.serial_or_imei_submitted || claim.additional_details) { %>
+            <div class="p-3 bg-body-tertiary rounded small mb-3">
+              <% if (claim.serial_or_imei_submitted) { %><div><strong>Submitted Serial / IMEI:</strong> <%= claim.serial_or_imei_submitted %></div><% } %>
+              <% if (claim.additional_details) { %><div><strong>Additional Details:</strong> <%= claim.additional_details %></div><% } %>
+            </div>
+          <% } %>
+
+          <% if (claim.more_info_response) { %>
+            <div class="p-3 bg-body-tertiary rounded small mb-3 border-start border-3 border-info">
+              <div class="fw-bold mb-1">Claimant Follow-Up Response</div>
+              <div><%= claim.more_info_response %></div>
+            </div>
+          <% } %>
+
+          <% if (answers && answers.length > 0) { %>
+            <h3 class="h6 fw-bold mt-3 mb-2">Private Verification Answers</h3>
+            <div class="list-group mb-3">
+              <% answers.forEach((a, idx) => { %>
+                <div class="list-group-item">
+                  <div class="small fw-semibold mb-1">Q<%= idx + 1 %>: <%= a.question_text %></div>
+                  <div class="small"><strong>Claimant Answer:</strong> <%= a.claimant_answer %></div>
+                  <% if (canSeePrivateFinderData) { %>
+                    <div class="small text-success mt-1">
+                      <strong>Finder Expected Answer (Private):</strong> <%= a.expected_answer %>
+                      <% if (a.similarity_hint !== null) { %>
+                        <span class="badge bg-info text-dark ms-2">Lexical Similarity Hint: <%= Math.round(a.similarity_hint) %>%</span>
+                      <% } %>
+                    </div>
+                  <% } %>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+
+          <% if (evidence && evidence.length > 0) { %>
+            <h3 class="h6 fw-bold mt-3 mb-2">Private Supporting Photos &amp; Proof</h3>
+            <div class="row g-2 mb-2">
+              <% evidence.forEach((ev) => { %>
+                <div class="col-sm-6 col-md-4">
+                  <% if (ev.mime_type && ev.mime_type.startsWith('image/')) { %>
+                    <a href="/files/private/evidence/<%= ev.id %>" target="_blank" class="d-block text-decoration-none border rounded p-2 h-100">
+                      <img src="/files/private/evidence/<%= ev.id %>" alt="<%= ev.original_name %>" class="img-fluid rounded mb-1" style="aspect-ratio: 4/3; object-fit: cover; width: 100%;">
+                      <div class="small text-truncate text-body"><%= ev.original_name %></div>
+                    </a>
+                  <% } else { %>
+                    <a href="/files/private/evidence/<%= ev.id %>" target="_blank" class="btn btn-outline-secondary btn-sm w-100 h-100 d-flex align-items-center justify-content-center">
+                      <i class="bi bi-file-earmark-lock me-1" aria-hidden="true"></i><%= humanStatus(ev.evidence_type) %>: <%= ev.original_name %>
+                    </a>
+                  <% } %>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Claimant Follow-Up Response Form when MORE_INFO_REQUIRED -->
+        <% if (isClaimant && claim.claim_status === 'more_info_required') { %>
+          <div class="lf-card p-4 mb-4 border-warning">
+            <h2 class="h5 fw-bold mb-2"><i class="bi bi-reply me-1 text-warning" aria-hidden="true"></i>Submit Requested Information</h2>
+            <p class="small text-muted mb-3">
+              The report owner asked: <strong><%= claim.more_info_request_note %></strong>. Provide your answer below to move the claim back to review.
+            </p>
+            <form action="/claims/<%= claim.id %>/respond" method="POST" enctype="multipart/form-data">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="mb-3">
+                <label for="more_info_response" class="form-label small fw-semibold">Your Follow-Up Details <span class="text-danger">*</span></label>
+                <textarea id="more_info_response" name="more_info_response" class="form-control form-control-sm" rows="3" required minlength="5" maxlength="1500" placeholder="Provide the requested clarification or identifying details..."></textarea>
+              </div>
+              <div class="mb-3">
+                <label for="additional_evidence" class="form-label small fw-semibold">Additional Supporting Photo or Proof (Optional)</label>
+                <input type="file" id="additional_evidence" name="additional_evidence" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp,application/pdf">
+              </div>
+              <button type="submit" class="btn btn-lf-primary btn-sm">Submit Follow-Up Information</button>
+            </form>
+          </div>
+        <% } %>
+
+        <!-- Private Finder Reference (ONLY for Finder & Admin on Found-Report claims — NEVER Claimant!) -->
+        <% if (canSeePrivateFinderData && finderPrivateDetails) { %>
+          <div class="lf-privacy-zone mb-4">
+            <h2 class="h6 fw-bold mb-2"><i class="bi bi-shield-lock-fill text-warning me-1" aria-hidden="true"></i>Private Finder Reference Details (Hidden from Claimant)</h2>
+            <ul class="small mb-0">
+              <% if (finderPrivateDetails.hidden_characteristics) { %><li><strong>Hidden Characteristics:</strong> <%= finderPrivateDetails.hidden_characteristics %></li><% } %>
+              <% if (finderPrivateDetails.private_markings) { %><li><strong>Private Markings:</strong> <%= finderPrivateDetails.private_markings %></li><% } %>
+              <% if (finderPrivateDetails.serial_or_imei) { %><li><strong>Serial / IMEI:</strong> <%= finderPrivateDetails.serial_or_imei %></li><% } %>
+              <% if (finderPrivateDetails.internal_details) { %><li><strong>Internal Details:</strong> <%= finderPrivateDetails.internal_details %></li><% } %>
+              <% if (finderPrivateDetails.verification_notes) { %><li><strong>Notes:</strong> <%= finderPrivateDetails.verification_notes %></li><% } %>
+            </ul>
+          </div>
+        <% } %>
+
+        <!-- SAFE HANDOVER & DUAL-PARTY RECOVERY WORKFLOW -->
+        <% if (['approved', 'accepted', 'completed'].includes(claim.claim_status)) { %>
+          <div class="lf-card p-4 mb-4 border-success">
+            <h2 class="h5 fw-bold text-success mb-2"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Safe Handover &amp; Recovery</h2>
+            <% if (!handover) { %>
+              <p class="small text-muted">
+                Claim accepted! Acceptance alone does <strong>not</strong> mark the item recovered. Agree on a safe public venue in secure chat, then schedule handover below.
+              </p>
+              <form action="/handover/claim/<%= claim.id %>" method="POST" class="row g-3">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="col-md-7">
+                  <label for="meeting_location" class="form-label small fw-semibold">Private Public Meeting Venue <span class="text-danger">*</span></label>
+                  <input type="text" id="meeting_location" name="meeting_location" class="form-control" required placeholder="e.g. Shahbagh Police Helpdesk / Campus Main Gate">
+                </div>
+                <div class="col-md-5">
+                  <label for="meeting_time" class="form-label small fw-semibold">Meeting Date &amp; Time <span class="text-danger">*</span></label>
+                  <input type="datetime-local" id="meeting_time" name="meeting_time" class="form-control" required>
+                </div>
+                <div class="col-12">
+                  <label for="handover_notes" class="form-label small fw-semibold">Private Handover Notes</label>
+                  <input type="text" id="handover_notes" name="notes" class="form-control" placeholder="Safety instructions or landmark details (encrypted)">
+                </div>
+                <div class="col-12">
+                  <button type="submit" class="btn btn-success">Schedule Safe Handover</button>
+                </div>
+              </form>
+            <% } else { %>
+              <div class="p-3 bg-body-tertiary rounded small mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <strong class="font-monospace">Handover Ref: <%= handover.handover_ref %></strong>
+                  <span class="badge <%= statusBadgeClass(handover.status) %>"><%= humanStatus(handover.status) %></span>
+                </div>
+                <div><strong>Private Meeting Venue:</strong> <%= handover.meeting_location %></div>
+                <div><strong>Scheduled Time:</strong> <%= formatDateTime(handover.meeting_time) %></div>
+                <% if (handover.notes) { %><div><strong>Notes:</strong> <%= handover.notes %></div><% } %>
+                <div class="mt-2 d-flex flex-wrap gap-3">
+                  <span>Owner Confirmed: <strong><%= handover.owner_confirmed_at ? 'Yes' : 'Pending' %></strong></span>
+                  <span>Finder Confirmed: <strong><%= handover.finder_confirmed_at ? 'Yes' : 'Pending' %></strong></span>
+                </div>
+              </div>
+
+              <% const mySideConfirmed = (isHandoverOwner && handover.owner_confirmed_at) || (isHandoverFinder && handover.finder_confirmed_at); %>
+              <% if (handover.status !== 'completed' && (isHandoverOwner || isHandoverFinder) && !mySideConfirmed) { %>
+                <form action="/handover/<%= handover.id %>/confirm" method="POST" class="border-top pt-3">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <p class="small text-muted mb-2">Confirm only AFTER the physical item handover has safely taken place.</p>
+                  <div class="mb-2">
+                    <label for="recovery_story" class="form-label small fw-semibold">Optional Recovery Note / Story</label>
+                    <textarea id="recovery_story" name="recovery_story" class="form-control form-control-sm" rows="2" placeholder="Share a brief note about your recovery experience..."></textarea>
+                  </div>
+                  <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="share_public_story" name="share_public_story" value="1">
+                    <label class="form-check-label small" for="share_public_story">Allow LostFinder to display this anonymized recovery story on the homepage</label>
+                  </div>
+                  <button type="submit" class="btn btn-success">
+                    <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Confirm Physical Handover Completed
+                  </button>
+                </form>
+              <% } else if (handover.status === 'completed') { %>
+                <div class="alert alert-success small mb-0">
+                  <i class="bi bi-trophy me-1" aria-hidden="true"></i><strong>Case Recovered &amp; Claim Completed!</strong> Both parties confirmed physical handover and the recovery record has been saved.
+                </div>
+              <% } else { %>
+                <div class="alert alert-info small mb-0">Your confirmation is recorded. Waiting for the other party to confirm.</div>
+              <% } %>
+            <% } %>
+          </div>
+        <% } %>
+
+        <!-- Complete Claim Status History -->
+        <div class="lf-card p-4">
+          <h2 class="h6 fw-bold mb-3"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>Claim Status History</h2>
+          <% if (!statusHistory || statusHistory.length === 0) { %>
+            <p class="small text-muted mb-0">Status transitions will be tracked here.</p>
+          <% } else { %>
+            <ul class="list-unstyled small mb-0">
+              <% statusHistory.forEach((h) => { %>
+                <li class="pb-2 mb-2 border-bottom">
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-1">
+                    <div>
+                      <% if (h.from_status) { %>
+                        <span class="badge bg-secondary-subtle text-body"><%= humanStatus(h.from_status) %></span>
+                        <span class="mx-1">&rarr;</span>
+                      <% } %>
+                      <span class="badge <%= statusBadgeClass(h.to_status) %>"><%= humanStatus(h.to_status) %></span>
+                      <span class="ms-2 text-muted">by <strong><%= h.changed_by_name %></strong></span>
+                    </div>
+                    <span class="text-muted"><%= formatDateTime(h.created_at) %></span>
+                  </div>
+                  <% if (h.note) { %><div class="text-muted mt-1"><%= h.note %></div><% } %>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Right Column: Claim Management Actions -->
+      <div class="col-lg-4">
+        <% if (canReview && parties.isDirectLostClaim) { %>
+          <div class="lf-card p-4 mb-4">
+            <h2 class="h6 fw-bold mb-2">Claim Management Actions</h2>
+            <% if (['pending', 'under_review', 'more_info_required'].includes(claim.claim_status)) { %>
+              <p class="small text-muted mb-3">Verify all details carefully before accepting. Accepting enables handover coordination and never auto-marks the item recovered.</p>
+              <div class="d-grid gap-2">
+                <% if (claim.claim_status !== 'under_review') { %>
+                  <form action="/claims/<%= claim.id %>/action" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="action" value="review">
+                    <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                      <i class="bi bi-search me-1" aria-hidden="true"></i>Mark Under Review
+                    </button>
+                  </form>
+                <% } %>
+                <% if (claim.claim_status !== 'more_info_required') { %>
+                  <button type="button" class="btn btn-outline-warning btn-sm" data-open-dialog="more-info-dialog">
+                    <i class="bi bi-question-circle me-1" aria-hidden="true"></i>Request More Information
+                  </button>
+                <% } %>
+                <button type="button" class="btn btn-success btn-sm" data-open-dialog="accept-claim-dialog">
+                  <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Accept Claim
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-open-dialog="reject-claim-dialog">
+                  <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Reject Claim
+                </button>
+              </div>
+            <% } else { %>
+              <p class="small text-muted mb-0">
+                Current status is <strong><%= humanStatus(claim.claim_status) %></strong>.
+                <% if (claim.claim_status === 'accepted') { %>Proceed to Safe Handover on the left to complete recovery.<% } %>
+              </p>
+            <% } %>
+          </div>
+        <% } else if (canReview && !parties.isDirectLostClaim) { %>
+          <div class="lf-card p-4 mb-4">
+            <h2 class="h6 fw-bold mb-2">Ownership Verification Decision</h2>
+            <p class="small text-muted">Review answers, serial/IMEI, and private evidence carefully. Never approve without human verification.</p>
+            <form action="/claims/<%= claim.id %>/review" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="mb-3">
+                <label for="decision" class="form-label small fw-semibold">Decision</label>
+                <select id="decision" name="decision" class="form-select form-select-sm" required>
+                  <option value="under_review" <%= claim.claim_status === 'under_review' ? 'selected' : '' %>>Mark Under Review</option>
+                  <option value="approved" <%= claim.claim_status === 'approved' ? 'selected' : '' %>>Approve Ownership</option>
+                  <option value="rejected" <%= claim.claim_status === 'rejected' ? 'selected' : '' %>>Reject Claim</option>
+                  <option value="disputed" <%= claim.claim_status === 'disputed' ? 'selected' : '' %>>Flag as Disputed (Admin Review)</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label for="reviewer_notes" class="form-label small fw-semibold">Reviewer Notes</label>
+                <textarea id="reviewer_notes" name="reviewer_notes" class="form-control form-control-sm" rows="3"><%= claim.reviewer_notes || '' %></textarea>
+              </div>
+              <div class="d-grid">
+                <button type="submit" class="btn btn-lf-primary btn-sm">Save Verification Decision</button>
+              </div>
+            </form>
+          </div>
+        <% } %>
+
+        <% if (canReview && claim.internal_notes) { %>
+          <div class="lf-privacy-zone p-3 mb-4 small">
+            <div class="fw-bold mb-1"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>Private Internal Notes (Hidden from Claimant)</div>
+            <div><%= claim.internal_notes %></div>
+          </div>
+        <% } %>
+
+        <% if (claim.reviewer_notes) { %>
+          <div class="lf-card p-3 mb-4 small">
+            <div class="fw-bold mb-1">Latest Reviewer Notes</div>
+            <div class="text-muted"><%= claim.reviewer_notes %></div>
+          </div>
+        <% } %>
+
+        <% if (canReview && competingClaims && competingClaims.length > 0) { %>
+          <div class="lf-card p-3 border-danger">
+            <h3 class="h6 fw-bold text-danger mb-2">Other Claims on This Report (<%= competingClaims.length %>)</h3>
+            <div class="list-group list-group-flush small">
+              <% competingClaims.forEach((cc) => { %>
+                <a href="/claims/<%= cc.id %>" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center gap-2">
+                  <span><%= cc.claimant_name %> (<span class="font-monospace"><%= cc.claim_code %></span>)</span>
+                  <span class="badge <%= statusBadgeClass(cc.claim_status) %>"><%= humanStatus(cc.claim_status) %></span>
+                </a>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Native Confirmation Dialogs (Accessible & Strict CSP Compliant) -->
+<% if (canReview && parties.isDirectLostClaim && ['pending', 'under_review', 'more_info_required'].includes(claim.claim_status)) { %>
+  <dialog id="more-info-dialog" class="lf-dialog" closedby="any" aria-labelledby="mi-title">
+    <h1 id="mi-title" class="h5 fw-bold mb-2">Request More Information</h1>
+    <p class="small text-muted mb-3">Explain what additional proof or clarification you need from <strong><%= claim.claimant_name %></strong>.</p>
+    <form action="/claims/<%= claim.id %>/action" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="action" value="request_more_info">
+      <div class="mb-3">
+        <label for="mi-note" class="form-label small fw-semibold">Information Needed <span class="text-danger">*</span></label>
+        <textarea id="mi-note" name="more_info_request_note" class="form-control form-control-sm" rows="3" required minlength="8" maxlength="480" autofocus></textarea>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="submit" formmethod="dialog" formnovalidate class="btn btn-outline-secondary btn-sm">Cancel</button>
+        <button type="submit" class="btn btn-warning btn-sm">Send Request</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="accept-claim-dialog" class="lf-dialog" closedby="any" aria-labelledby="acc-title">
+    <h1 id="acc-title" class="h5 fw-bold mb-2">Accept Claim <%= claim.claim_code %>?</h1>
+    <p class="small text-muted mb-3">
+      Confirm that you want to accept this claim from <strong><%= claim.claimant_name %></strong>.
+      Safe handover coordination will unlock next; the item will remain unrecovered until both parties confirm physical handover.
+    </p>
+    <form action="/claims/<%= claim.id %>/action" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="action" value="accept">
+      <div class="mb-3">
+        <label for="acc-internal-notes" class="form-label small fw-semibold">Optional Private Internal Note (Hidden from claimant)</label>
+        <textarea id="acc-internal-notes" name="internal_notes" class="form-control form-control-sm" rows="2" maxlength="1000"></textarea>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="submit" formmethod="dialog" formnovalidate class="btn btn-outline-secondary btn-sm" autofocus>Cancel</button>
+        <button type="submit" class="btn btn-success btn-sm">Confirm Accept Claim</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="reject-claim-dialog" class="lf-dialog" closedby="any" aria-labelledby="rej-title">
+    <h1 id="rej-title" class="h5 fw-bold text-danger mb-2">Reject Claim <%= claim.claim_code %>?</h1>
+    <p class="small text-muted mb-3">Rejected claims cannot proceed to handover. The rejection reason is shared with the claimant; optional internal notes remain strictly private.</p>
+    <form action="/claims/<%= claim.id %>/action" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="action" value="reject">
+      <div class="mb-3">
+        <label for="rej-reason" class="form-label small fw-semibold">Rejection Reason <span class="text-danger">*</span></label>
+        <textarea id="rej-reason" name="rejection_reason" class="form-control form-control-sm" rows="2" required minlength="5" maxlength="480" placeholder="Provide a clear reason for rejecting this claim..."></textarea>
+      </div>
+      <div class="mb-3">
+        <label for="rej-internal-notes" class="form-label small fw-semibold">Optional Private Internal Note (Never shown to claimant)</label>
+        <textarea id="rej-internal-notes" name="internal_notes" class="form-control form-control-sm" rows="2" maxlength="1000"></textarea>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="submit" formmethod="dialog" formnovalidate class="btn btn-outline-secondary btn-sm" autofocus>Cancel</button>
+        <button type="submit" class="btn btn-danger btn-sm">Confirm Reject Claim</button>
+      </div>
+    </form>
+  </dialog>
+<% } %>
+
+<% if (isClaimant && ['pending', 'under_review', 'more_info_required'].includes(claim.claim_status)) { %>
+  <dialog id="cancel-claim-dialog" class="lf-dialog" closedby="any" aria-labelledby="cancel-title">
+    <h1 id="cancel-title" class="h5 fw-bold mb-2">Cancel Claim <%= claim.claim_code %>?</h1>
+    <p class="small text-muted mb-3">Cancelling withdraws this claim permanently. Cancelled claims cannot proceed to handover.</p>
+    <form action="/claims/<%= claim.id %>/cancel" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="mb-3">
+        <label for="cancel-reason" class="form-label small fw-semibold">Optional Reason</label>
+        <input type="text" id="cancel-reason" name="cancel_reason" class="form-control form-control-sm" maxlength="300" placeholder="e.g. Wrong item / no longer needed">
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="submit" formmethod="dialog" formnovalidate class="btn btn-outline-secondary btn-sm" autofocus>Keep Claim</button>
+        <button type="submit" class="btn btn-danger btn-sm">Confirm Cancel Claim</button>
+      </div>
+    </form>
+  </dialog>
+<% } %>
+
+<%- include('../partials/footer') %>

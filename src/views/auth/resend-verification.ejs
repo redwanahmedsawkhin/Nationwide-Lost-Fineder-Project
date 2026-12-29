@@ -1,0 +1,79 @@
+<%- include('../partials/header') %>
+
+<section class="py-5">
+  <div class="container">
+    <div class="lf-card p-4 p-md-5 mx-auto" style="max-width: 520px;">
+      <h1 class="h3 fw-bold mb-1" id="resend-heading">Resend Verification Email</h1>
+      <p class="small text-muted mb-4">
+        Enter the email address you registered with to receive a fresh single-use verification link.
+      </p>
+
+      <% if (errors && errors.length > 0) { %>
+        <div class="alert alert-danger small" role="alert">
+          <ul class="mb-0 ps-3">
+            <% errors.forEach((e) => { %><li><%= e.msg %></li><% }) %>
+          </ul>
+        </div>
+      <% } %>
+
+      <% if (submitted) { %>
+        <% if (mailConfigured && mailSent) { %>
+          <div class="alert alert-success small" role="status">
+            <div class="fw-semibold mb-1"><i class="bi bi-check-circle me-1" aria-hidden="true"></i> Verification Request Processed</div>
+            If an unverified account exists for <strong><%= email %></strong>, a new single-use verification link has been sent. Please check your inbox and spam folder.
+          </div>
+        <% } else { %>
+          <div class="alert alert-warning small" role="note">
+            <div class="fw-semibold mb-1"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i> External Email Delivery Unavailable</div>
+            SMTP credentials are not configured in this environment, so <strong>no external email was sent</strong>.
+          </div>
+        <% } %>
+
+        <% if (devVerifyUrl && !isProd) { %>
+          <div class="border rounded-3 p-3 mb-4" style="border-style: dashed !important; border-color: var(--lf-border);">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-info text-dark">Local Development Testing Mode</span>
+              <span class="small text-muted">Hidden in production</span>
+            </div>
+            <p class="small text-muted mb-3">
+              A fresh single-use local verification link has been generated (any previous link has been invalidated):
+            </p>
+            <div class="d-grid">
+              <a href="<%= devVerifyUrl %>" class="btn btn-lf-primary" id="dev-resend-verify-link">
+                <i class="bi bi-shield-check me-1" aria-hidden="true"></i> Verify Email Address (Local Test)
+              </a>
+            </div>
+          </div>
+        <% } %>
+      <% } else if (!mailConfigured) { %>
+        <div class="alert alert-warning small" role="note">
+          <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+          <strong>Email Delivery Notice:</strong> External SMTP delivery is not configured in this environment. Submitting this form will not send an external email<%= !isProd ? '; in local development mode, a single-use test link will be shown for unverified accounts' : '' %>.
+        </div>
+      <% } %>
+
+      <form action="/auth/resend-verification" method="POST" aria-labelledby="resend-heading">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="mb-3">
+          <label for="resend-email" class="form-label fw-semibold">Registered Email Address <span aria-hidden="true" class="text-danger">*</span></label>
+          <input type="email" id="resend-email" name="email" class="form-control" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required value="<%= email || '' %>">
+          <div class="form-text">A 60-second cooldown applies between verification email requests.</div>
+        </div>
+
+        <div class="d-grid mt-3">
+          <button type="submit" class="btn btn-lf-primary">
+            <i class="bi bi-envelope-arrow-up me-1" aria-hidden="true"></i> Send New Verification Link
+          </button>
+        </div>
+      </form>
+
+      <hr class="my-4">
+      <p class="small text-center text-muted mb-0">
+        Already verified? <a href="/auth/login" class="fw-semibold">Log In</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,46 @@
+<%- include('../partials/header') %>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4 align-items-center mb-5">
+      <div class="col-lg-8">
+        <span class="badge bg-secondary-subtle text-dark mb-2">About LostFinder Bangladesh</span>
+        <h1 class="display-6 fw-bold mb-3">Built for Trusted Nationwide Recovery Across Bangladesh</h1>
+        <p class="text-muted">
+          Every day across Bangladesh — on buses, trains, launches, university campuses, hospitals, and busy city streets — people lose vital documents, phones, wallets, and electronics. Traditional social media groups bury posts within hours and expose victims to fraud and privacy leaks.
+        </p>
+        <p class="text-muted mb-0">
+          LostFinder Bangladesh provides a dedicated, searchable, privacy-protected national network covering all 8 divisions and 64 districts, powered by transparent weighted matching and verifiable human ownership checks.
+        </p>
+      </div>
+    </div>
+
+    <div class="lf-card p-4">
+      <h2 class="h5 fw-bold mb-2">Verified Partner Organizations</h2>
+      <p class="small text-muted mb-3">
+        Universities, police stations, hospitals, railway stations, bus operators, and registered businesses appear here <strong>only after formal administrator verification and supporting evidence review</strong>.
+      </p>
+      <% if (verifiedOrgs.length === 0) { %>
+        <div class="alert alert-light border small mb-0">
+          No organizations have completed official administrator verification yet. Institutional verification requests are managed securely through the platform administration panel.
+        </div>
+      <% } else { %>
+        <div class="row g-3">
+          <% verifiedOrgs.forEach((org) => { %>
+            <div class="col-md-4">
+              <div class="p-3 border rounded bg-white">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <i class="bi bi-patch-check-fill text-success"></i>
+                  <strong><%= org.name %></strong>
+                </div>
+                <div class="small text-muted"><%= humanStatus(org.org_type) %> &bull; <%= org.district_name || '' %></div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

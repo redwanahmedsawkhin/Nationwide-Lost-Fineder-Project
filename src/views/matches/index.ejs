@@ -1,0 +1,107 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <h1 class="h2 fw-bold mb-1">AI Match Suggestions</h1>
+        <p class="small text-muted mb-0">Calculated by our local privacy-preserving multilingual &amp; visual matching engine with deterministic fallback. Match scores are assistive suggestions, not calibrated probabilities or proof of ownership.</p>
+      </div>
+      <a href="/dashboard" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+    </div>
+
+    <!-- Match Classification Filter Pills -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      <a href="/matches" class="btn btn-sm <%= filterBand === 'all' ? 'btn-lf-primary' : 'btn-outline-secondary' %>">
+        All Matches (<%= matches.length %>)
+      </a>
+      <a href="/matches?band=strong_match" class="btn btn-sm <%= filterBand === 'strong_match' ? 'btn-success' : 'btn-outline-success' %>">
+        Strong Match 90–100% (<%= bandCounts.strong %>)
+      </a>
+      <a href="/matches?band=possible_match" class="btn btn-sm <%= filterBand === 'possible_match' ? 'btn-primary' : 'btn-outline-primary' %>">
+        Possible Match 75–89% (<%= bandCounts.possible %>)
+      </a>
+      <a href="/matches?band=low_confidence" class="btn btn-sm <%= filterBand === 'low_confidence' ? 'btn-warning text-dark' : 'btn-outline-warning' %>">
+        Low-Confidence 50–74% (<%= bandCounts.low %>)
+      </a>
+    </div>
+
+    <% if (matches.length === 0) { %>
+      <div class="lf-card p-5 text-center">
+        <i class="bi bi-stars fs-1 text-muted d-block mb-2" aria-hidden="true"></i>
+        <h2 class="h5 fw-bold">No match suggestions in this category yet</h2>
+        <p class="small text-muted mb-3">Automatic matching runs whenever Lost or Found reports are created, updated, or claimed.</p>
+        <a href="/search" class="btn btn-lf-primary btn-sm">Search Reports Manually</a>
+      </div>
+    <% } else { %>
+      <div class="row g-3">
+        <% matches.forEach((m) => { %>
+          <%
+            const clsKey = m.match_classification || (m.match_score >= 90 ? 'strong_match' : (m.match_score >= 75 ? 'possible_match' : 'low_confidence'));
+            const clsBadge = clsKey === 'strong_match' ? 'bg-success' : (clsKey === 'possible_match' ? 'bg-primary' : 'bg-warning text-dark');
+            const clsLabel = clsKey === 'strong_match' ? 'Strong Match' : (clsKey === 'possible_match' ? 'Possible Match' : (clsKey === 'low_confidence' ? 'Low-Confidence Suggestion' : 'Below Threshold'));
+          %>
+          <div class="col-12">
+            <div class="lf-card lf-card-hover p-4">
+              <div class="d-flex flex-column flex-md-row align-items-md-center gap-4">
+                <div class="lf-score-ring">
+                  <span class="fs-5"><%= Math.round(m.match_score) %>%</span>
+                  <span style="font-size: 0.65rem;" class="text-uppercase">Score</span>
+                </div>
+                <div class="flex-grow-1">
+                  <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                    <span class="badge <%= clsBadge %>"><%= clsLabel %></span>
+                    <span class="badge bg-primary-subtle text-primary"><%= m.category_name %></span>
+                    <span class="badge <%= statusBadgeClass(m.status) %>"><%= humanStatus(m.status) %></span>
+                    <% if (m.matching_engine_mode) { %>
+                      <span class="badge bg-secondary-subtle text-body border"><%= humanStatus(m.matching_engine_mode) %></span>
+                    <% } %>
+                    <% if (m.semantic_score !== null && m.semantic_score !== undefined) { %>
+                      <span class="badge bg-info-subtle text-info">Text AI: <%= Math.round(m.semantic_score) %>%</span>
+                    <% } %>
+                    <% if (m.visual_score !== null && m.visual_score !== undefined) { %>
+                      <span class="badge bg-success-subtle text-success">Visual: <%= Math.round(m.visual_score) %>%</span>
+                    <% } %>
+                    <% if (m.related_claim_status) { %>
+                      <a href="/claims/<%= m.related_claim_id %>" class="badge <%= statusBadgeClass(m.related_claim_status) %> text-decoration-none">
+                        Claim: <%= humanStatus(m.related_claim_status) %>
+                      </a>
+                    <% } %>
+                  </div>
+                  <% if (m.explanation_text) { %>
+                    <p class="small text-muted mb-2"><i class="bi bi-lightbulb me-1" aria-hidden="true"></i><%= m.explanation_text %></p>
+                  <% } %>
+                  <div class="row g-2 small mb-2">
+                    <div class="col-md-6">
+                      <span class="badge lf-type-badge-lost me-1">LOST</span>
+                      <a href="/lost/<%= m.lost_report_id %>" class="fw-bold text-decoration-none"><%= m.lost_item_name %></a>
+                      <div class="text-muted"><%= m.lost_case_id %> &bull; <%= m.lost_district %> &bull; <%= formatDate(m.lost_date) %></div>
+                    </div>
+                    <div class="col-md-6">
+                      <span class="badge lf-type-badge-found me-1">FOUND</span>
+                      <a href="/found/<%= m.found_report_id %>" class="fw-bold text-decoration-none"><%= m.found_item_name %></a>
+                      <div class="text-muted"><%= m.found_case_id %> &bull; <%= m.found_district %> &bull; <%= formatDate(m.found_date) %></div>
+                    </div>
+                  </div>
+                  <div class="d-flex flex-wrap gap-1">
+                    <% m.matchedAttributes.slice(0, 5).forEach((attr) => { %>
+                      <span class="badge bg-success-subtle text-success"><i class="bi bi-check me-1" aria-hidden="true"></i><%= attr %></span>
+                    <% }) %>
+                    <% m.conflictingAttributes.slice(0, 2).forEach((attr) => { %>
+                      <span class="badge bg-danger-subtle text-danger"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i><%= attr %></span>
+                    <% }) %>
+                  </div>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                  <a href="/matches/<%= m.id %>" class="btn btn-lf-primary btn-sm">Inspect Match</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

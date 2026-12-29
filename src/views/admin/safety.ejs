@@ -1,0 +1,86 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <h1 class="h3 fw-bold mb-1">Fraud Flags &amp; Safety Reports</h1>
+        <p class="small text-muted mb-4">AI-assisted fraud signals are advisory only and require human moderator review — users are never automatically banned.</p>
+
+        <div class="lf-card p-3 mb-4">
+          <h2 class="h6 fw-bold mb-3">Automated &amp; AI Fraud Flags (<%= fraudFlags.length %>)</h2>
+          <% if (fraudFlags.length === 0) { %>
+            <p class="small text-muted mb-0">No fraud flags recorded.</p>
+          <% } else { %>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Fraud flags">
+              <table class="table table-sm align-middle small mb-0">
+                <thead><tr><th>Type / Severity</th><th>Target</th><th>Details</th><th>Status</th><th>Review</th></tr></thead>
+                <tbody>
+                  <% fraudFlags.forEach((f) => { %>
+                    <tr>
+                      <td>
+                        <div class="fw-semibold"><%= humanStatus(f.flag_type) %></div>
+                        <span class="badge <%= f.severity === 'high' ? 'bg-danger' : 'bg-warning text-dark' %>"><%= f.severity %></span>
+                      </td>
+                      <td><%= f.entity_type %> #<%= f.entity_id %><br><span class="text-muted"><%= f.user_name || '' %></span></td>
+                      <td><%= f.details %></td>
+                      <td><span class="badge <%= statusBadgeClass(f.status) %>"><%= humanStatus(f.status) %></span></td>
+                      <td>
+                        <form action="/admin/safety/fraud/<%= f.id %>" method="POST" class="d-flex gap-1">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                          <select name="status" class="form-select form-select-sm" style="width: auto;">
+                            <option value="reviewed_safe">Safe</option>
+                            <option value="confirmed_abuse">Confirmed Abuse</option>
+                            <option value="appealed">Appealed</option>
+                          </select>
+                          <button type="submit" class="btn btn-outline-primary btn-sm">Save</button>
+                        </form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="lf-card p-3">
+          <h2 class="h6 fw-bold mb-3">User-Submitted Safety Reports (<%= userReports.length %>)</h2>
+          <% if (userReports.length === 0) { %>
+            <p class="small text-muted mb-0">No user reports submitted.</p>
+          <% } else { %>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="User safety reports">
+              <table class="table table-sm align-middle small mb-0">
+                <thead><tr><th>Target</th><th>Reason</th><th>Reporter</th><th>Status</th><th>Resolve</th></tr></thead>
+                <tbody>
+                  <% userReports.forEach((r) => { %>
+                    <tr>
+                      <td><%= r.target_type %> #<%= r.target_id %></td>
+                      <td><strong><%= r.reason %></strong><div class="text-muted"><%= r.details || '' %></div></td>
+                      <td><%= r.reporter_name %></td>
+                      <td><span class="badge <%= statusBadgeClass(r.status) %>"><%= humanStatus(r.status) %></span></td>
+                      <td>
+                        <form action="/admin/safety/report/<%= r.id %>" method="POST" class="d-flex gap-1">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                          <select name="status" class="form-select form-select-sm" style="width: auto;">
+                            <option value="under_review">Reviewing</option>
+                            <option value="resolved">Resolved</option>
+                            <option value="dismissed">Dismissed</option>
+                          </select>
+                          <button type="submit" class="btn btn-outline-primary btn-sm">Save</button>
+                        </form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

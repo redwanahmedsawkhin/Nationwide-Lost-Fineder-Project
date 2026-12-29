@@ -1,0 +1,134 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3">
+        <%- include('./_sidebar', { activeTab }) %>
+      </div>
+      <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <h1 class="h3 fw-bold mb-1">Admin Command Center &amp; Analytics</h1>
+            <p class="small text-muted mb-0">Real-time database-backed platform statistics (<%= dateLabel %>) and moderation overview.</p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Analytics time range">
+              <a href="/admin?days=30" class="btn <%= daysKey === '30' ? 'btn-primary' : 'btn-outline-secondary' %>">30d</a>
+              <a href="/admin?days=90" class="btn <%= daysKey === '90' ? 'btn-primary' : 'btn-outline-secondary' %>">90d</a>
+              <a href="/admin?days=365" class="btn <%= daysKey === '365' ? 'btn-primary' : 'btn-outline-secondary' %>">1y</a>
+              <a href="/admin?days=all" class="btn <%= daysKey === 'all' ? 'btn-primary' : 'btn-outline-secondary' %>">All</a>
+            </div>
+            <% if (isAdminUser) { %>
+              <a href="/admin/analytics/export.pdf?days=<%= daysKey %>" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF</a>
+              <a href="/admin/analytics/export.csv?days=<%= daysKey %>" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1" aria-hidden="true"></i>CSV</a>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3"><div class="lf-stat-card"><div class="lf-stat-label">Registered / Active Users</div><div class="lf-stat-value"><%= kpis.totalUsers %> <span class="fs-6 text-muted fw-normal">/ <%= kpis.activeUsers %></span></div></div></div>
+          <div class="col-6 col-md-3"><div class="lf-stat-card"><div class="lf-stat-label">Lost / Found Reports</div><div class="lf-stat-value"><%= kpis.totalLost %> <span class="fs-6 text-muted fw-normal">/ <%= kpis.totalFound %></span></div></div></div>
+          <div class="col-6 col-md-3"><div class="lf-stat-card"><div class="lf-stat-label">Open / Matched Reports</div><div class="lf-stat-value"><%= kpis.openActiveReports %> <span class="fs-6 text-muted fw-normal">/ <%= kpis.matchedReports %></span></div></div></div>
+          <div class="col-6 col-md-3"><div class="lf-stat-card"><div class="lf-stat-label">AI Candidate Matches</div><div class="lf-stat-value" style="color: var(--lf-secondary);"><%= kpis.totalMatches %></div></div></div>
+          <div class="col-6 col-md-3"><div class="lf-stat-card"><div class="lf-stat-label">Pending / Accepted / Rejected Claims</div><div class="lf-stat-value fs-4"><%= kpis.pendingClaims %> / <span class="text-success"><%= kpis.acceptedClaims %></span> / <span class="text-danger"><%= kpis.rejectedClaims %></span></div></div></div>
+          <div class="col-6 col-md-3"><div class="lf-stat-card"><div class="lf-stat-label">Completed Recoveries</div><div class="lf-stat-value text-success"><%= kpis.totalRecovered %></div></div></div>
+          <div class="col-6 col-md-3"><div class="lf-stat-card"><div class="lf-stat-label">Recovery Rate</div><div class="lf-stat-value text-primary"><%= kpis.recoveryRatePct %>%</div></div></div>
+          <div class="col-6 col-md-3"><div class="lf-stat-card"><div class="lf-stat-label">Avg Recovery / Open Flags</div><div class="lf-stat-value fs-4"><%= kpis.avgRecoveryHours !== null ? `${kpis.avgRecoveryHours}h` : '—' %> <span class="text-danger fs-6">/ <%= kpis.openReports + kpis.openFraudFlags %></span></div></div></div>
+        </div>
+
+        <div class="row g-4 mb-4">
+          <div class="col-md-7">
+            <div class="lf-card p-4 h-100">
+              <h2 class="h6 fw-bold mb-3">Reports by Category</h2>
+              <canvas id="lf-admin-category-chart" data-chart="<%= JSON.stringify(categoryChart) %>" height="180"></canvas>
+            </div>
+          </div>
+          <div class="col-md-5">
+            <div class="lf-card p-4 h-100">
+              <h2 class="h6 fw-bold mb-3">Reports by Bangladesh Division</h2>
+              <canvas id="lf-admin-division-chart" data-chart="<%= JSON.stringify(divisionChart) %>" height="180"></canvas>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="lf-card p-4 h-100">
+              <h2 class="h6 fw-bold mb-3">Top Districts by Report Volume</h2>
+              <% if (!districtChart || districtChart.length === 0) { %>
+                <p class="small text-muted mb-0">No district data in this date range.</p>
+              <% } else { %>
+                <canvas id="lf-admin-district-chart" data-chart="<%= JSON.stringify(districtChart) %>" height="180"></canvas>
+              <% } %>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="lf-card p-4 h-100">
+              <h2 class="h6 fw-bold mb-3">Monthly Report Activity</h2>
+              <% if (!monthlyChart || monthlyChart.length === 0) { %>
+                <p class="small text-muted mb-0">No monthly activity in this date range.</p>
+              <% } else { %>
+                <canvas id="lf-admin-monthly-chart" data-chart="<%= JSON.stringify(monthlyChart) %>" height="180"></canvas>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <% if (isAdminUser) { %>
+          <div class="lf-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small fw-semibold"><i class="bi bi-download me-1" aria-hidden="true"></i>Quick CSV Exports (Formula-Injection Safe)</div>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="/admin/exports/reports.csv?type=lost" class="btn btn-outline-secondary btn-sm">Lost Reports CSV</a>
+              <a href="/admin/exports/reports.csv?type=found" class="btn btn-outline-secondary btn-sm">Found Reports CSV</a>
+              <a href="/admin/exports/claims.csv" class="btn btn-outline-secondary btn-sm">Claims CSV</a>
+              <a href="/admin/exports/recoveries.csv" class="btn btn-outline-secondary btn-sm">Recoveries CSV</a>
+              <a href="/admin/users/export.csv" class="btn btn-outline-secondary btn-sm">Users CSV</a>
+            </div>
+          </div>
+        <% } %>
+
+        <% if (typeof topContributors !== 'undefined' && topContributors.length > 0) { %>
+          <div class="lf-card p-4 mb-4">
+            <h2 class="h6 fw-bold mb-3">Top Community Contributors (Verified Recoveries &amp; Handovers)</h2>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Top contributors">
+              <table class="table table-sm small mb-0">
+                <thead><tr><th>Member</th><th>Contribution Points</th><th>Completed Recoveries</th></tr></thead>
+                <tbody>
+                  <% topContributors.forEach((tc) => { %>
+                    <tr>
+                      <td><a href="/admin/users/<%= tc.id %>" class="text-decoration-none fw-semibold"><%= tc.full_name %></a></td>
+                      <td class="fw-bold text-primary"><%= tc.total_points %> pts</td>
+                      <td><%= tc.recovery_count %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        <% } %>
+
+        <div class="lf-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 fw-bold mb-0">Recent Administrative &amp; Security Audit Logs</h2>
+            <a href="/admin/audit-logs" class="small">Open Searchable Audit Viewer</a>
+          </div>
+          <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Recent audit logs">
+            <table class="table table-sm small mb-0">
+              <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th></tr></thead>
+              <tbody>
+                <% recentAudit.forEach((al) => { %>
+                  <tr>
+                    <td><%= formatDateTime(al.created_at) %></td>
+                    <td><%= al.actor_name || 'System' %></td>
+                    <td class="font-monospace"><%= al.action %></td>
+                    <td><%= al.entity_type %> <%= al.entity_id ? `#${al.entity_id}` : '' %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer', { includeCharts: true }) %>

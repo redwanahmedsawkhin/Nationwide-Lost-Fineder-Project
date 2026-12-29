@@ -1,0 +1,88 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container" style="max-width: 760px;">
+    <a href="/lost/<%= lost.id %>" class="small text-decoration-none">&larr; Back to Lost Report (<%= lost.case_id %>)</a>
+
+    <div class="lf-form-banner-lost mt-2 mb-4">
+      <span class="badge bg-primary mb-2">DIRECT OWNERSHIP CLAIM</span>
+      <h1 class="h3 fw-bold mb-1">This Item Belongs to Me</h1>
+      <p class="small text-muted mb-0">
+        Submit proof of ownership directly for <strong><%= lost.item_name %></strong> (<span class="font-monospace"><%= lost.case_id %></span>) so the report owner or moderator can review your claim.
+      </p>
+    </div>
+
+    <div class="lf-card p-3 mb-4 small">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <div class="fw-bold"><%= lost.item_name %></div>
+          <div class="text-muted">
+            <%= lost.category_name %> &bull; <%= lost.approximate_location %>, <%= lost.district_name %> &bull; Date: <%= formatDate(lost.event_date) %>
+          </div>
+        </div>
+        <span class="badge <%= statusBadgeClass(lost.report_status) %>"><%= humanStatus(lost.report_status) %></span>
+      </div>
+    </div>
+
+    <div class="alert alert-warning small mb-4">
+      <i class="bi bi-shield-lock-fill me-1" aria-hidden="true"></i>
+      <strong>Security Reminder:</strong> Never share passwords, OTPs, bank/bKash PINs, or unnecessary personal ID numbers. Ownership is verified strictly through human review — never auto-approved.
+    </div>
+
+    <% if (errors && errors.length > 0) { %>
+      <div class="alert alert-danger small" role="alert">
+        <ul class="mb-0 ps-3">
+          <% errors.forEach((e) => { %><li><%= e.msg %></li><% }) %>
+        </ul>
+      </div>
+    <% } %>
+
+    <form action="/items/lost/<%= lost.id %>/claim/owner" method="POST" enctype="multipart/form-data" class="lf-card p-4" aria-labelledby="direct-owner-heading">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <h2 id="direct-owner-heading" class="h5 fw-bold mb-3">Ownership Proof Details</h2>
+
+      <div class="mb-3">
+        <label for="ownership_statement" class="form-label fw-semibold">Why do you believe this item is yours? <span class="text-danger" aria-hidden="true">*</span></label>
+        <textarea id="ownership_statement" name="ownership_statement" class="form-control" rows="3" required minlength="15" maxlength="2000"
+                  placeholder="Explain when and where you lost it, how you recognize it, and any context that connects you to this item."
+                  aria-describedby="owner-stmt-help"><%= formData.ownership_statement || '' %></textarea>
+        <div id="owner-stmt-help" class="form-text small">Minimum 15 characters.</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="private_identifying_feature" class="form-label fw-semibold">Describe a private identifying feature not publicly visible in the Lost Report <span class="text-danger" aria-hidden="true">*</span></label>
+        <textarea id="private_identifying_feature" name="private_identifying_feature" class="form-control" rows="3" required minlength="10" maxlength="1000"
+                  placeholder="e.g. Lock-screen wallpaper description, scratch on inside edge, initials written inside pocket, purchase store/color of accessories..."
+                  aria-describedby="priv-feat-help"><%= formData.private_identifying_feature || '' %></textarea>
+        <div id="priv-feat-help" class="form-text small">Stored encrypted at rest and visible only to the authorized reviewer. Minimum 10 characters.</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="proof_photo" class="form-label fw-semibold">Supporting Photo or Proof (Optional)</label>
+        <input type="file" id="proof_photo" name="proof_photo" class="form-control"
+               accept="image/jpeg,image/png,image/webp,application/pdf"
+               data-preview-target="owner-claim-preview"
+               data-error-target="owner-claim-upload-error"
+               aria-describedby="proof-photo-help">
+        <div id="proof-photo-help" class="form-text small">Optional purchase receipt, box photo, or earlier photo of the item (JPG, PNG, WebP, or PDF up to 5 MB). Stored in access-controlled private storage.</div>
+        <div id="owner-claim-upload-error" class="alert alert-danger small mt-2 py-2 d-none" role="alert"></div>
+        <div id="owner-claim-preview" class="lf-upload-preview-grid mt-2"></div>
+      </div>
+
+      <div class="mb-4">
+        <label for="claimant_message" class="form-label fw-semibold">Additional Message (Optional)</label>
+        <textarea id="claimant_message" name="claimant_message" class="form-control" rows="2" maxlength="1500"
+                  placeholder="Any additional helpful context for the reviewer..."><%= formData.claimant_message || '' %></textarea>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <a href="/lost/<%= lost.id %>" class="btn btn-outline-secondary">Cancel</a>
+        <button type="submit" class="btn btn-lf-primary">
+          <i class="bi bi-patch-check me-1" aria-hidden="true"></i>Submit Ownership Claim
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

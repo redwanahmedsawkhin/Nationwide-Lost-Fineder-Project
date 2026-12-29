@@ -1,0 +1,33 @@
+<article class="lf-card lf-card-hover h-100 d-flex flex-column">
+  <div class="lf-report-thumb">
+    <% if (item.cover_image) { %>
+      <img src="/uploads/public/<%= item.cover_image %>" alt="<%= item.item_name %>" loading="lazy">
+    <% } else { %>
+      <i class="bi <%= item.category_icon || 'bi-box-seam' %> lf-report-placeholder" aria-hidden="true"></i>
+    <% } %>
+    <span class="badge position-absolute top-0 start-0 m-2 <%= item.report_type === 'lost' ? 'lf-type-badge-lost' : 'lf-type-badge-found' %>">
+      <%= item.report_type === 'lost' ? 'LOST' : 'FOUND' %>
+    </span>
+  </div>
+  <div class="p-3 d-flex flex-column flex-grow-1">
+    <div class="d-flex justify-content-between align-items-center mb-1 small text-muted">
+      <span><i class="bi <%= item.category_icon || 'bi-tag' %> me-1" aria-hidden="true"></i><%= item.category_name %></span>
+      <span class="font-monospace"><%= item.case_id %></span>
+    </div>
+    <h3 class="h6 fw-bold mb-1">
+      <a href="/<%= item.report_type %>/<%= item.id %>" class="text-decoration-none text-reset stretched-link">
+        <%= item.item_name %>
+      </a>
+    </h3>
+    <p class="small text-muted mb-2 flex-grow-1">
+      <%= item.description.length > 105 ? item.description.slice(0, 105) + '...' : item.description %>
+    </p>
+    <div class="small text-muted d-flex flex-column gap-1 border-top pt-2">
+      <div><i class="bi bi-geo-alt me-1 text-secondary" aria-hidden="true"></i><%= item.approximate_location %>, <%= item.district_name %></div>
+      <div class="d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-calendar3 me-1" aria-hidden="true"></i><%= formatDate(item.event_date) %></span>
+        <span class="badge <%= statusBadgeClass(item.report_status) %>"><%= humanStatus(item.report_status) %></span>
+      </div>
+    </div>
+  </div>
+</article>

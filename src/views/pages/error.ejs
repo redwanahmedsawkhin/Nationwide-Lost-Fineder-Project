@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+
+<section class="py-5">
+  <div class="container">
+    <div class="lf-card p-5 text-center mx-auto" style="max-width: 580px;">
+      <div class="display-4 fw-bold text-primary mb-2"><%= statusCode || 500 %></div>
+      <h1 class="h4 fw-bold mb-2"><%= title || 'Something went wrong' %></h1>
+      <p class="text-muted mb-4"><%= message || 'An unexpected error occurred.' %></p>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="/" class="btn btn-lf-primary">Back to Home</a>
+        <a href="/search" class="btn btn-outline-secondary">Search Items</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

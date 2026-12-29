@@ -1,0 +1,63 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container" style="max-width: 900px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <a href="/chat" class="small text-decoration-none">&larr; All Conversations</a>
+        <h1 class="h4 fw-bold mt-1 mb-0">
+          Chat with <%= otherUserName %>
+          <% if (conversation.claim_code) { %><span class="badge bg-light text-dark border font-monospace ms-1"><%= conversation.claim_code %></span><% } %>
+        </h1>
+      </div>
+      <div class="d-flex gap-2">
+        <% if (conversation.claim_id) { %>
+          <a href="/claims/<%= conversation.claim_id %>" class="btn btn-outline-primary btn-sm">View Claim &amp; Handover</a>
+        <% } %>
+        <form action="/safety/block" method="POST">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="blocked_user_id" value="<%= otherUserId %>">
+          <input type="hidden" name="return_to" value="/chat/<%= conversation.id %>">
+          <button type="submit" class="btn btn-outline-danger btn-sm">Block User</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="alert alert-warning small py-2 mb-3">
+      <i class="bi bi-shield-exclamation me-1"></i>
+      <strong>Safety Reminder:</strong> Never send advance money via bKash/Nagad/Rocket or share OTPs. Arrange physical handover in a safe public place.
+    </div>
+
+    <div id="lf-chat-messages" class="lf-chat-box mb-3" data-conversation-id="<%= conversation.id %>" data-user-id="<%= currentUser.id %>" aria-live="polite">
+      <% if (messages.length === 0) { %>
+        <div id="lf-chat-empty" class="text-center text-muted small my-auto">No messages yet. Say hello and coordinate verification or a safe public handover.</div>
+      <% } else { %>
+        <% messages.forEach((m) => { const mine = Number(m.sender_id) === Number(currentUser.id); %>
+          <div class="lf-chat-bubble <%= mine ? 'mine' : 'theirs' %>" data-msg-id="<%= m.id %>">
+            <div class="small fw-semibold mb-1 opacity-75"><%= mine ? 'You' : m.sender_name %></div>
+            <div><%= m.body %></div>
+            <% if (m.is_flagged) { %>
+              <div class="badge bg-warning text-dark mt-1">Flagged for safety review</div>
+            <% } %>
+            <div class="mt-1 opacity-75" style="font-size: 0.72rem;"><%= formatDateTime(m.created_at) %></div>
+          </div>
+        <% }) %>
+      <% } %>
+    </div>
+
+    <div id="lf-chat-error" class="alert alert-danger small py-2 d-none" role="alert"></div>
+
+    <% if (blocked) { %>
+      <div class="alert alert-secondary small mb-0">Messaging is disabled because one participant has blocked the other.</div>
+    <% } else { %>
+      <form id="lf-chat-form" action="/chat/<%= conversation.id %>/messages" method="POST" class="d-flex gap-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label for="lf-chat-input" class="visually-hidden">Type a message</label>
+        <textarea id="lf-chat-input" name="body" class="form-control" rows="2" maxlength="2000" required placeholder="Type a secure message... (Press Enter to send, Shift+Enter for new line)"></textarea>
+        <button type="submit" class="btn btn-lf-primary px-4">Send</button>
+      </form>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../partials/footer', { includeChatScript: true }) %>

@@ -1,0 +1,369 @@
+<%- include('../partials/header', { includeLeaflet: true }) %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+              <span class="badge <%= reportType === 'lost' ? 'lf-type-badge-lost' : 'lf-type-badge-found' %> me-1">
+                <%= reportType.toUpperCase() %> REPORT
+              </span>
+              <span class="badge <%= statusBadgeClass(report.report_status) %> me-1"><%= humanStatus(report.report_status) %></span>
+              <span class="small text-muted font-monospace ms-1"><%= report.case_id %></span>
+            </div>
+            <% if (isOwner || isAdmin) { %>
+              <div class="d-flex gap-2 flex-wrap">
+                <a href="/<%= reportType %>/<%= report.id %>/edit" class="btn btn-outline-primary btn-sm">Edit</a>
+                <% if (reportType === 'lost' && report.report_status !== 'recovered') { %>
+                  <form action="/lost/<%= report.id %>/status" method="POST" class="d-inline">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="action" value="recovered">
+                    <button type="submit" class="btn btn-success btn-sm">Mark Recovered</button>
+                  </form>
+                <% } %>
+                <% if (report.report_status !== 'closed' && report.report_status !== 'recovered') { %>
+                  <form action="/<%= reportType %>/<%= report.id %>/status" method="POST" class="d-inline">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="action" value="deactivate">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Close</button>
+                  </form>
+                <% } %>
+                <% if (report.report_status === 'closed') { %>
+                  <form action="/reports/<%= reportType %>/<%= report.id %>/reactivate" method="POST" class="d-inline">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn btn-outline-success btn-sm">Reactivate</button>
+                  </form>
+                <% } %>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-open-dialog="confirm-delete-dialog">Delete</button>
+              </div>
+            <% } %>
+          </div>
+
+          <h1 class="h2 fw-bold mb-2"><%= report.item_name %></h1>
+          <div class="small text-muted mb-3">
+            <i class="bi <%= report.category_icon %> me-1"></i><%= report.category_name %>
+            &bull; <i class="bi bi-geo-alt ms-2 me-1"></i><%= report.approximate_location %>, <%= report.upazila_name ? report.upazila_name + ', ' : '' %><%= report.district_name %>, <%= report.division_name %>
+            &bull; <i class="bi bi-calendar3 ms-2 me-1"></i><%= formatDate(report.event_date) %> <%= report.event_time ? `(${report.event_time})` : '' %>
+          </div>
+
+          <% if (images && images.length > 0) { %>
+            <div class="row g-2 mb-4" role="region" aria-label="Item image gallery">
+              <% images.forEach((img, idx) => { %>
+                <div class="col-sm-6 col-md-4">
+                  <button
+                    type="button"
+                    class="p-0 border-0 bg-transparent w-100 text-start"
+                    data-lightbox-src="/uploads/public/<%= img.filename %>"
+                    data-lightbox-alt="<%= report.item_name %> — Photo <%= idx + 1 %>"
+                    aria-label="Open full-size photo <%= idx + 1 %> of <%= images.length %>"
+                  >
+                    <img src="/uploads/public/<%= img.filename %>" alt="<%= report.item_name %>" class="img-fluid rounded border" style="aspect-ratio: 4/3; object-fit: cover; width: 100%; cursor: zoom-in;">
+                  </button>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+
+          <div class="row g-3 mb-4 small">
+            <div class="col-sm-4">
+              <div class="p-3 bg-light rounded">
+                <div class="text-muted">Brand</div>
+                <div class="fw-semibold"><%= report.brand || 'Not specified' %></div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="p-3 bg-light rounded">
+                <div class="text-muted">Model</div>
+                <div class="fw-semibold"><%= report.model || 'Not specified' %></div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="p-3 bg-light rounded">
+                <div class="text-muted">Color</div>
+                <div class="fw-semibold"><%= report.color || 'Not specified' %></div>
+              </div>
+            </div>
+          </div>
+
+          <h2 class="h6 fw-bold">Description</h2>
+          <p class="mb-3"><%= report.description %></p>
+
+          <% if (reportType === 'lost' && report.unique_characteristics) { %>
+            <h2 class="h6 fw-bold">Unique Characteristics</h2>
+            <p class="mb-3"><%= report.unique_characteristics %></p>
+          <% } %>
+
+          <% if (report.public_latitude && report.public_longitude) { %>
+            <h2 class="h6 fw-bold mt-4 mb-2">Approximate Area Map (Privacy-Protected ~1 km Radius)</h2>
+            <div
+              id="lf-public-approx-map"
+              class="lf-map"
+              data-lat="<%= report.public_latitude %>"
+              data-lng="<%= report.public_longitude %>"
+              data-location-label="<%= report.approximate_location %>, <%= report.district_name %>, <%= report.division_name %>"
+            ></div>
+          <% } %>
+        </div>
+
+        <!-- Report Lifecycle Timeline (Role-Filtered, No Private Notes) -->
+        <% if (typeof timeline !== 'undefined' && timeline && timeline.length > 0) { %>
+          <div class="lf-card p-4 mb-4">
+            <h2 class="h6 fw-bold mb-3"><i class="bi bi-clock-history text-primary me-1" aria-hidden="true"></i>Report Timeline</h2>
+            <ol class="list-unstyled small mb-0 d-flex flex-column gap-2">
+              <% timeline.forEach((ev) => { %>
+                <li class="border-start border-2 border-primary ps-3 py-1">
+                  <div class="d-flex justify-content-between align-items-center gap-2">
+                    <strong class="text-body"><%= ev.title %></strong>
+                    <span class="text-muted" style="font-size: 0.78rem;"><%= formatDateTime(ev.created_at) %></span>
+                  </div>
+                  <% if (ev.description) { %><div class="text-muted"><%= ev.description %></div><% } %>
+                </li>
+              <% }) %>
+            </ol>
+          </div>
+        <% } %>
+
+        <!-- Private Identifying Details (ONLY rendered for report owner or admin!) -->
+        <% if ((isOwner || isAdmin) && ownerPrivateInfo) { %>
+          <div class="lf-privacy-zone mb-4">
+            <h2 class="h6 fw-bold mb-2"><i class="bi bi-lock-fill text-warning me-1"></i>Private Identifying Information (Visible Only to You &amp; Authorized Admins)</h2>
+            <% if (reportType === 'found') { %>
+              <ul class="small mb-2">
+                <% if (ownerPrivateInfo.hidden_characteristics) { %><li><strong>Hidden Characteristics:</strong> <%= ownerPrivateInfo.hidden_characteristics %></li><% } %>
+                <% if (ownerPrivateInfo.private_markings) { %><li><strong>Private Markings:</strong> <%= ownerPrivateInfo.private_markings %></li><% } %>
+                <% if (ownerPrivateInfo.serial_or_imei) { %><li><strong>Serial / IMEI:</strong> <%= ownerPrivateInfo.serial_or_imei %></li><% } %>
+                <% if (ownerPrivateInfo.internal_details) { %><li><strong>Internal Details:</strong> <%= ownerPrivateInfo.internal_details %></li><% } %>
+                <% if (ownerPrivateInfo.verification_notes) { %><li><strong>Verification Notes:</strong> <%= ownerPrivateInfo.verification_notes %></li><% } %>
+              </ul>
+              <% if (ownerPrivateInfo.questionsWithAnswers && ownerPrivateInfo.questionsWithAnswers.length > 0) { %>
+                <div class="small mt-2">
+                  <strong>Verification Questions &amp; Expected Answers:</strong>
+                  <ul class="mb-0 mt-1">
+                    <% ownerPrivateInfo.questionsWithAnswers.forEach((q) => { %>
+                      <li><em><%= q.question_text %></em> &rarr; <span class="badge bg-dark"><%= q.expected_answer %></span></li>
+                    <% }) %>
+                  </ul>
+                </div>
+              <% } %>
+              <% if (ownerPrivateInfo.privateImages && ownerPrivateInfo.privateImages.length > 0) { %>
+                <div class="small mt-3">
+                  <strong>Restricted Private Files:</strong>
+                  <div class="d-flex flex-wrap gap-2 mt-1">
+                    <% ownerPrivateInfo.privateImages.forEach((pi) => { %>
+                      <a href="/files/private/item_image/<%= pi.id %>" target="_blank" class="btn btn-outline-dark btn-sm">
+                        <i class="bi bi-file-lock me-1"></i><%= pi.original_name %>
+                      </a>
+                    <% }) %>
+                  </div>
+                </div>
+              <% } %>
+            <% } else { %>
+              <ul class="small mb-0">
+                <% if (ownerPrivateInfo.serial_number) { %><li><strong>Serial Number:</strong> <%= ownerPrivateInfo.serial_number %></li><% } %>
+                <% if (ownerPrivateInfo.imei) { %><li><strong>IMEI:</strong> <%= ownerPrivateInfo.imei %></li><% } %>
+                <% if (ownerPrivateInfo.optional_identifying_info) { %><li><strong>Additional Private Notes:</strong> <%= ownerPrivateInfo.optional_identifying_info %></li><% } %>
+                <% if (!ownerPrivateInfo.serial_number && !ownerPrivateInfo.imei && !ownerPrivateInfo.optional_identifying_info) { %>
+                  <li class="text-muted">No private identifying details recorded.</li>
+                <% } %>
+              </ul>
+            <% } %>
+          </div>
+        <% } %>
+
+        <!-- Potential Matches (Owner / Admin) -->
+        <% if ((isOwner || isAdmin) && matches && matches.length > 0) { %>
+          <div class="lf-card p-4 mb-4">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-stars text-success me-2"></i>Potential Matches (<%= matches.length %>)</h2>
+            <div class="list-group list-group-flush">
+              <% matches.forEach((m) => { %>
+                <a href="/matches/<%= m.id %>" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-semibold"><%= reportType === 'lost' ? m.found_item_name : m.lost_item_name %></div>
+                    <div class="small text-muted"><%= reportType === 'lost' ? m.found_case_id : m.lost_case_id %> &bull; <%= reportType === 'lost' ? m.found_district : m.lost_district %></div>
+                  </div>
+                  <span class="badge bg-success fs-6"><%= Math.round(m.match_score) %>% Match</span>
+                </a>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Right Sidebar -->
+      <div class="col-lg-4">
+        <div class="lf-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-3">Action Center</h2>
+          <% if (reportType === 'found' && !isOwner && !['recovered','closed','rejected'].includes(report.report_status)) { %>
+            <p class="small text-muted">Believe this item belongs to you? Submit a secure ownership claim and answer the finder's private verification questions.</p>
+            <% if (currentUser) { %>
+              <div class="d-grid mb-2">
+                <a href="/claims/new/<%= report.id %>" class="btn btn-lf-primary">
+                  <i class="bi bi-patch-check me-1"></i>Submit Ownership Claim
+                </a>
+              </div>
+            <% } else { %>
+              <div class="d-grid mb-2">
+                <a href="/auth/login?next=/claims/new/<%= report.id %>" class="btn btn-lf-primary">Log In to Claim Ownership</a>
+              </div>
+            <% } %>
+          <% } else if (reportType === 'lost' && !isOwner) { %>
+            <% if (['recovered', 'closed', 'rejected'].includes(report.report_status)) { %>
+              <p class="small text-muted mb-2">This Lost Report is already <strong><%= humanStatus(report.report_status) %></strong> and is no longer accepting new claims.</p>
+            <% } else if (typeof myActiveClaim !== 'undefined' && myActiveClaim) { %>
+              <p class="small text-muted mb-2">You already have an active claim (<span class="font-monospace"><%= myActiveClaim.claim_code %></span>) on this Lost Report.</p>
+              <div class="d-grid mb-2">
+                <a href="/claims/<%= myActiveClaim.id %>" class="btn btn-lf-primary">
+                  <i class="bi bi-file-earmark-check me-1" aria-hidden="true"></i>View Your Claim (<%= humanStatus(myActiveClaim.claim_status) %>)
+                </a>
+              </div>
+            <% } else { %>
+              <p class="small text-muted mb-3">Do you have this item or recognize it as yours? Take action directly without filing a full separate report:</p>
+              <div class="d-grid gap-2 mb-2">
+                <a href="<%= currentUser ? `/items/lost/${report.id}/claim/found` : `/auth/login?next=${encodeURIComponent('/items/lost/' + report.id + '/claim/found')}` %>"
+                   class="btn btn-lf-found">
+                  <i class="bi bi-box2-heart me-1" aria-hidden="true"></i>I Found This Item
+                </a>
+                <a href="<%= currentUser ? `/items/lost/${report.id}/claim/owner` : `/auth/login?next=${encodeURIComponent('/items/lost/' + report.id + '/claim/owner')}` %>"
+                   class="btn btn-lf-primary">
+                  <i class="bi bi-patch-check me-1" aria-hidden="true"></i>This Item Belongs to Me
+                </a>
+              </div>
+              <div class="small text-muted">
+                All direct claims require review and safe handover verification before completion.
+              </div>
+            <% } %>
+          <% } else { %>
+            <p class="small text-muted mb-2">You are managing this case. Check your dashboard for matches and claims.</p>
+            <div class="d-grid"><a href="/dashboard" class="btn btn-outline-primary btn-sm">Go to Dashboard</a></div>
+          <% } %>
+
+          <hr>
+          <div class="d-grid gap-2 mb-3">
+            <% if (currentUser) { %>
+              <form action="/saved/<%= reportType %>/<%= report.id %>/toggle" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="return_to" value="/<%= reportType %>/<%= report.id %>">
+                <button type="submit" class="btn <%= (typeof isSaved !== 'undefined' && isSaved) ? 'btn-primary' : 'btn-outline-primary' %> btn-sm w-100">
+                  <i class="bi <%= (typeof isSaved !== 'undefined' && isSaved) ? 'bi-bookmark-check-fill' : 'bi-bookmark-plus' %> me-1" aria-hidden="true"></i>
+                  <%= (typeof isSaved !== 'undefined' && isSaved) ? t('btn.saved_item', 'Saved in Watchlist') : t('btn.save_item', 'Save to Watchlist') %>
+                </button>
+              </form>
+            <% } %>
+            <div class="d-flex gap-2">
+              <a href="/reports/<%= reportType %>/<%= report.id %>/poster" class="btn btn-outline-secondary btn-sm flex-grow-1">
+                <i class="bi bi-qr-code me-1" aria-hidden="true"></i>QR Poster
+              </a>
+              <a href="/reports/<%= reportType %>/<%= report.id %>/export.pdf" class="btn btn-outline-secondary btn-sm flex-grow-1">
+                <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF
+              </a>
+            </div>
+          </div>
+
+          <hr>
+          <div class="small">
+            <div class="fw-semibold mb-1">Posted By: <%= report.reporter_display_name %></div>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <% if (report.reporter_verified_email) { %><span class="badge bg-success-subtle text-success"><i class="bi bi-envelope-check me-1"></i>Email Verified</span><% } %>
+              <% if (report.reporter_verified_phone) { %><span class="badge bg-success-subtle text-success"><i class="bi bi-phone-vibrate me-1"></i>Phone Verified</span><% } %>
+              <% if (report.reporter_recovery_count > 0) { %><span class="badge bg-primary-subtle text-primary"><i class="bi bi-award me-1"></i><%= report.reporter_recovery_count %> Recoveries</span><% } %>
+            </div>
+            <div class="text-muted">Contact details are protected. Communication happens securely inside LostFinder after verification.</div>
+          </div>
+
+          <% if (currentUser && !isOwner) { %>
+            <hr>
+            <button type="button" class="btn btn-outline-danger btn-sm w-100" data-open-dialog="report-post-dialog">
+              <i class="bi bi-flag me-1"></i>Report Suspicious Post
+            </button>
+          <% } %>
+        </div>
+
+        <% if ((isOwner || isAdmin) && existingClaims && existingClaims.length > 0) { %>
+          <div class="lf-card p-4">
+            <h2 class="h6 fw-bold mb-3">Claim Requests (<%= existingClaims.length %>)</h2>
+            <div class="list-group list-group-flush small">
+              <% existingClaims.forEach((cl) => { %>
+                <a href="/claims/<%= cl.id %>" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center gap-2">
+                  <div>
+                    <div class="fw-semibold"><%= cl.claimant_name %></div>
+                    <div class="text-muted font-monospace"><%= cl.claim_code %><% if (cl.claim_type) { %> &bull; <%= humanClaimType(cl.claim_type) %><% } %></div>
+                  </div>
+                  <span class="badge <%= statusBadgeClass(cl.claim_status) %>"><%= humanStatus(cl.claim_status) %></span>
+                </a>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<% if (isOwner || isAdmin) { %>
+  <dialog id="confirm-delete-dialog" class="lf-dialog" closedby="any" aria-labelledby="del-title">
+    <h1 id="del-title" class="h5 fw-bold mb-2">Delete Report <%= report.case_id %>?</h1>
+    <p class="small text-muted mb-4">This report will be deactivated and removed from public listings.</p>
+    <div class="d-flex justify-content-end gap-2">
+      <form method="dialog">
+        <button class="btn btn-outline-secondary btn-sm" value="cancel" autofocus>Cancel</button>
+      </form>
+      <form action="/<%= reportType %>/<%= report.id %>/status" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="action" value="delete">
+        <button type="submit" class="btn btn-danger btn-sm">Delete Report</button>
+      </form>
+    </div>
+  </dialog>
+<% } %>
+
+<% if (currentUser && !isOwner) { %>
+  <dialog id="report-post-dialog" class="lf-dialog" closedby="any" aria-labelledby="rep-post-title">
+    <h1 id="rep-post-title" class="h5 fw-bold mb-2">Report Suspicious Post</h1>
+    <form action="/safety/report" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="target_type" value="<%= reportType %>_report">
+      <input type="hidden" name="target_id" value="<%= report.id %>">
+      <input type="hidden" name="return_to" value="/<%= reportType %>/<%= report.id %>">
+      <div class="mb-3">
+        <label for="rep-reason" class="form-label small fw-semibold">Reason</label>
+        <select id="rep-reason" name="reason" class="form-select form-select-sm" required>
+          <option value="Potential scam / advance payment request">Potential scam / advance payment request</option>
+          <option value="Fake or duplicate listing">Fake or duplicate listing</option>
+          <option value="Exposed sensitive personal information">Exposed sensitive personal information</option>
+          <option value="Inappropriate content">Inappropriate content</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label for="rep-details" class="form-label small fw-semibold">Additional Details</label>
+        <textarea id="rep-details" name="details" class="form-control form-control-sm" rows="3"></textarea>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="submit" formmethod="dialog" formnovalidate class="btn btn-outline-secondary btn-sm">Cancel</button>
+        <button type="submit" class="btn btn-danger btn-sm">Submit Report</button>
+      </div>
+    </form>
+  </dialog>
+<% } %>
+
+<!-- Accessible Image Lightbox Dialog -->
+<dialog id="lf-image-lightbox" class="lf-dialog" style="max-width: 860px; width: 92vw;" closedby="any" aria-labelledby="lf-lightbox-caption">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h1 id="lf-lightbox-caption" class="h6 fw-bold mb-0">Item Photo</h1>
+    <div class="d-flex align-items-center gap-2">
+      <span id="lf-lightbox-counter" class="small text-muted">1 / 1</span>
+      <button type="button" class="btn-close" data-close-dialog aria-label="Close full-size image"></button>
+    </div>
+  </div>
+  <div class="text-center bg-dark rounded p-2 mb-3">
+    <img id="lf-lightbox-img" src="" alt="" style="max-height: 70vh; max-width: 100%; object-fit: contain;">
+  </div>
+  <div class="d-flex justify-content-between align-items-center">
+    <button type="button" id="lf-lightbox-prev" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Previous</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" data-close-dialog>Close (Esc)</button>
+    <button type="button" id="lf-lightbox-next" class="btn btn-outline-secondary btn-sm">Next<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></button>
+  </div>
+</dialog>
+
+<%- include('../partials/footer', { includeLeaflet: true }) %>

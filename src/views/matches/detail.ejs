@@ -1,0 +1,156 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <a href="/matches" class="small text-decoration-none">&larr; Back to Potential Matches</a>
+        <h1 class="h2 fw-bold mt-1 mb-0">Match Analysis &mdash; <%= Math.round(match.match_score) %>% Similarity</h1>
+      </div>
+      <div class="d-flex gap-2">
+        <% if (isLostOwner && match.found_status !== 'recovered') { %>
+          <a href="/claims/new/<%= match.found_report_id %>?match_id=<%= match.id %>" class="btn btn-lf-primary">
+            <i class="bi bi-patch-check me-1"></i>Submit Ownership Claim
+          </a>
+        <% } %>
+        <% if (match.status !== 'dismissed') { %>
+          <form action="/matches/<%= match.id %>/dismiss" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-outline-secondary">Dismiss Match</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="alert alert-info small mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+        <div>
+          <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+          <strong>Match Explanation &amp; Ownership Notice:</strong>
+        </div>
+        <div class="d-flex flex-wrap gap-1">
+          <% if (match.matching_engine_mode) { %>
+            <span class="badge bg-secondary-subtle text-body border"><%= humanStatus(match.matching_engine_mode) %></span>
+          <% } %>
+          <% if (match.semantic_score !== null && match.semantic_score !== undefined) { %>
+            <span class="badge bg-info-subtle text-info">Multilingual Text: <%= Math.round(match.semantic_score) %>%</span>
+          <% } %>
+          <% if (match.visual_score !== null && match.visual_score !== undefined) { %>
+            <span class="badge bg-success-subtle text-success">Visual Similarity: <%= Math.round(match.visual_score) %>%</span>
+          <% } %>
+        </div>
+      </div>
+      <% if (match.explanation_text) { %>
+        <p class="mb-1"><%= match.explanation_text %></p>
+      <% } %>
+      <div class="text-muted">This <%= match.match_score %>% match score is an assistive suggestion generated strictly from public report attributes. It is <strong>not proof of ownership</strong> and never auto-approves claims.</div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-md-6">
+        <div class="lf-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge lf-type-badge-lost">LOST REPORT</span>
+            <span class="font-monospace small text-muted"><%= match.lost_case_id %></span>
+          </div>
+          <h2 class="h5 fw-bold"><%= match.lost_item_name %></h2>
+          <p class="small text-muted mb-2"><%= match.lost_description %></p>
+          <ul class="list-unstyled small mb-3">
+            <li><strong>Brand / Model:</strong> <%= match.lost_brand || '—' %> / <%= match.lost_model || '—' %></li>
+            <li><strong>Color:</strong> <%= match.lost_color || '—' %></li>
+            <li><strong>Location:</strong> <%= match.lost_location %>, <%= match.lost_district %>, <%= match.lost_division %></li>
+            <li><strong>Lost Date:</strong> <%= formatDate(match.lost_date) %> <%= match.lost_time || '' %></li>
+          </ul>
+          <a href="/lost/<%= match.lost_report_id %>" class="btn btn-outline-primary btn-sm">View Full Lost Report</a>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="lf-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge lf-type-badge-found">FOUND REPORT</span>
+            <span class="font-monospace small text-muted"><%= match.found_case_id %></span>
+          </div>
+          <h2 class="h5 fw-bold"><%= match.found_item_name %></h2>
+          <p class="small text-muted mb-2"><%= match.found_description %></p>
+          <ul class="list-unstyled small mb-3">
+            <li><strong>Brand / Model:</strong> <%= match.found_brand || '—' %> / <%= match.found_model || '—' %></li>
+            <li><strong>Color:</strong> <%= match.found_color || '—' %></li>
+            <li><strong>Location:</strong> <%= match.found_location %>, <%= match.found_district %>, <%= match.found_division %></li>
+            <li><strong>Found Date:</strong> <%= formatDate(match.found_date) %> <%= match.found_time || '' %></li>
+          </ul>
+          <a href="/found/<%= match.found_report_id %>" class="btn btn-outline-secondary btn-sm">View Full Found Report</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-md-4">
+        <div class="lf-card p-3 h-100">
+          <h3 class="h6 fw-bold text-success mb-2"><i class="bi bi-check-circle me-1"></i>Matched Attributes</h3>
+          <% if (match.matchedAttributes.length === 0) { %>
+            <p class="small text-muted mb-0">None</p>
+          <% } else { %>
+            <ul class="small mb-0 ps-3">
+              <% match.matchedAttributes.forEach((a) => { %><li><%= a %></li><% }) %>
+            </ul>
+          <% } %>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="lf-card p-3 h-100">
+          <h3 class="h6 fw-bold text-secondary mb-2"><i class="bi bi-dash-circle me-1"></i>Missing Attributes</h3>
+          <% if (match.missingAttributes.length === 0) { %>
+            <p class="small text-muted mb-0">All attributes provided</p>
+          <% } else { %>
+            <ul class="small mb-0 ps-3">
+              <% match.missingAttributes.forEach((a) => { %><li><%= a %></li><% }) %>
+            </ul>
+          <% } %>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="lf-card p-3 h-100">
+          <h3 class="h6 fw-bold text-danger mb-2"><i class="bi bi-exclamation-octagon me-1"></i>Conflicting Attributes</h3>
+          <% if (match.conflictingAttributes.length === 0) { %>
+            <p class="small text-muted mb-0">No conflicts detected</p>
+          <% } else { %>
+            <ul class="small mb-0 ps-3">
+              <% match.conflictingAttributes.forEach((a) => { %><li><%= a %></li><% }) %>
+            </ul>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <div class="lf-card p-4">
+      <h2 class="h5 fw-bold mb-3">Weighted Attribute Scoring Breakdown</h2>
+      <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Weighted scoring breakdown">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Attribute</th>
+              <th>Weight</th>
+              <th>Similarity</th>
+              <th>Points Earned</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% Object.entries(match.attributeScores).forEach(([key, val]) => { %>
+              <tr>
+                <td class="fw-semibold"><%= humanStatus(key) %></td>
+                <td><%= val.weight %>%</td>
+                <td><%= val.similarity === null ? 'Missing' : `${Math.round(val.similarity * 100)}%` %></td>
+                <td><strong><%= val.points %></strong> / <%= val.weight %></td>
+                <td class="small text-muted"><%= val.detail || '—' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

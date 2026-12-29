@@ -1,0 +1,118 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h1 class="h3 fw-bold mb-0">Searchable Audit Log Viewer</h1>
+            <p class="small text-muted mb-0">Immutable administrative &amp; security audit trail (<%= pagination.total %> matching events). Sensitive credentials and private evidence are never logged.</p>
+          </div>
+          <span class="badge bg-secondary">Read-Only</span>
+        </div>
+
+        <form action="/admin/audit-logs" method="GET" class="lf-card p-3 mb-4">
+          <div class="row g-2 small align-items-end">
+            <div class="col-md-3">
+              <label for="al-q" class="form-label fw-semibold mb-1">User / Keyword</label>
+              <input type="search" id="al-q" name="q" class="form-control form-control-sm" value="<%= filters.q %>" placeholder="Name, email, reason...">
+            </div>
+            <div class="col-md-2">
+              <label for="al-role" class="form-label fw-semibold mb-1">Role</label>
+              <select id="al-role" name="role" class="form-select form-select-sm">
+                <option value="">All Roles</option>
+                <% roles.forEach((r) => { %>
+                  <option value="<%= r.name %>" <%= filters.role === r.name ? 'selected' : '' %>><%= r.display_name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="al-entity" class="form-label fw-semibold mb-1">Entity</label>
+              <select id="al-entity" name="entity_type" class="form-select form-select-sm">
+                <option value="">All Entities</option>
+                <% entityTypes.forEach((et) => { %>
+                  <option value="<%= et %>" <%= filters.entity_type === et ? 'selected' : '' %>><%= et %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="al-action" class="form-label fw-semibold mb-1">Action</label>
+              <input type="text" id="al-action" name="action" class="form-control form-control-sm" value="<%= filters.action %>" placeholder="e.g. login, claim">
+            </div>
+            <div class="col-md-3">
+              <label for="al-ip" class="form-label fw-semibold mb-1">IP Address</label>
+              <input type="text" id="al-ip" name="ip" class="form-control form-control-sm" value="<%= filters.ip %>" placeholder="127.0.0.1">
+            </div>
+            <div class="col-md-3">
+              <label for="al-from" class="form-label fw-semibold mb-1">Date From</label>
+              <input type="date" id="al-from" name="date_from" class="form-control form-control-sm" value="<%= filters.date_from %>">
+            </div>
+            <div class="col-md-3">
+              <label for="al-to" class="form-label fw-semibold mb-1">Date To</label>
+              <input type="date" id="al-to" name="date_to" class="form-control form-control-sm" value="<%= filters.date_to %>">
+            </div>
+            <div class="col-md-6 d-flex gap-2 justify-content-end">
+              <button type="submit" class="btn btn-lf-primary btn-sm">Filter Logs</button>
+              <a href="/admin/audit-logs" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+          </div>
+        </form>
+
+        <div class="lf-card p-3">
+          <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Audit logs table">
+            <table class="table table-sm small align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Entity</th>
+                  <th>IP</th>
+                  <th>Status</th>
+                  <th>Reason / Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (logs.length === 0) { %>
+                  <tr><td colspan="7" class="text-center text-muted py-4">No audit log entries match the selected filters.</td></tr>
+                <% } %>
+                <% logs.forEach((al) => { %>
+                  <tr>
+                    <td class="text-nowrap"><%= formatDateTime(al.created_at) %></td>
+                    <td>
+                      <div class="fw-semibold"><%= al.actor_name || 'System' %></div>
+                      <% if (al.actor_role) { %><span class="text-muted" style="font-size:0.75rem;"><%= al.actor_role %></span><% } %>
+                    </td>
+                    <td class="font-monospace"><%= al.action %></td>
+                    <td><%= al.entity_type %><%= al.entity_id ? ` #${al.entity_id}` : '' %></td>
+                    <td class="font-monospace text-muted"><%= al.ip_address || '—' %></td>
+                    <td><span class="badge <%= al.status === 'failure' ? 'bg-danger' : 'bg-success' %>"><%= al.status || 'success' %></span></td>
+                    <td class="text-muted text-break" style="max-width: 240px;"><%= al.reason || al.details_json || '—' %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <% if (pagination.totalPages > 1) { %>
+            <nav class="mt-3 d-flex justify-content-between align-items-center small" aria-label="Audit pagination">
+              <span class="text-muted">Page <%= pagination.page %> of <%= pagination.totalPages %></span>
+              <div class="d-flex gap-1">
+                <% if (pagination.page > 1) { %>
+                  <a class="btn btn-outline-secondary btn-sm" href="?<%= new URLSearchParams({ ...filters, page: String(pagination.page - 1) }).toString() %>">Previous</a>
+                <% } %>
+                <% if (pagination.page < pagination.totalPages) { %>
+                  <a class="btn btn-outline-secondary btn-sm" href="?<%= new URLSearchParams({ ...filters, page: String(pagination.page + 1) }).toString() %>">Next</a>
+                <% } %>
+              </div>
+            </nav>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

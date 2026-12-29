@@ -1,0 +1,45 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container" style="max-width: 720px;">
+    <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+      <a href="/<%= reportType %>/<%= report.id %>" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Report</a>
+      <div class="d-flex gap-2">
+        <a href="/reports/<%= reportType %>/<%= report.id %>/export.pdf" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Download PDF Summary</a>
+        <button type="button" class="btn btn-lf-primary btn-sm" data-print-page><i class="bi bi-printer me-1" aria-hidden="true"></i>Print Poster</button>
+      </div>
+    </div>
+
+    <article class="lf-card p-4 p-md-5 text-center">
+      <div class="mb-2">
+        <span class="badge <%= reportType === 'lost' ? 'lf-type-badge-lost' : 'lf-type-badge-found' %> px-3 py-2 fs-6">
+          <%= reportType === 'lost' ? 'LOST ITEM NOTICE' : 'FOUND ITEM NOTICE' %>
+        </span>
+      </div>
+      <h1 class="h2 fw-bold mt-2 mb-1"><%= report.item_name %></h1>
+      <div class="font-monospace text-muted mb-3">Case Reference: <strong><%= report.case_id %></strong></div>
+
+      <div class="my-4">
+        <img src="<%= qrDataUrl %>" alt="QR Code for <%= report.case_id %>" width="220" height="220" class="border rounded p-2 bg-white">
+        <div class="small text-muted mt-2">Scan this QR code to open this official LostFinder Bangladesh report securely.</div>
+        <div class="font-monospace small text-break mt-1"><%= publicUrl %></div>
+      </div>
+
+      <div class="row g-2 text-start small border-top pt-3 mt-3">
+        <div class="col-6"><strong>Category:</strong> <%= report.category_name %></div>
+        <div class="col-6"><strong>Date:</strong> <%= formatDate(report.event_date) %></div>
+        <div class="col-6"><strong>Brand / Color:</strong> <%= [report.brand, report.color].filter(Boolean).join(' • ') || 'Not specified' %></div>
+        <div class="col-6"><strong>Area:</strong> <%= report.district_name %>, <%= report.division_name %></div>
+        <div class="col-12"><strong>Approximate Location:</strong> <%= report.approximate_location %></div>
+        <div class="col-12 mt-2"><strong>Description:</strong> <%= report.description %></div>
+      </div>
+
+      <div class="alert alert-light border small mt-4 mb-0 text-start">
+        <i class="bi bi-shield-check text-success me-1" aria-hidden="true"></i>
+        <strong>Privacy Notice:</strong> No phone numbers, personal addresses, or private verification secrets are embedded in this poster or QR code. Use LostFinder Bangladesh to submit a verified claim safely.
+      </div>
+    </article>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

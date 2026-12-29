@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+
+<section class="py-5">
+  <div class="container" style="max-width: 640px;">
+    <div class="lf-card p-5 text-center">
+      <i class="bi bi-wifi-off fs-1 text-warning mb-3 d-block" aria-hidden="true"></i>
+      <h1 class="h3 fw-bold mb-2">You Are Currently Offline</h1>
+      <p class="small text-muted mb-4">
+        LostFinder Bangladesh is running as a local-first web application. Static interface assets are cached locally,
+        but searching reports, submitting claims, and syncing notifications require a connection to the local Node.js server and MySQL database.
+      </p>
+      <div class="alert alert-light border small text-start mb-4">
+        <strong>What still works locally:</strong>
+        <ul class="mb-0 mt-1 ps-3">
+          <li>Any unfinished Lost or Found report drafts remain safely stored in this browser's IndexedDB.</li>
+          <li>Live map tiles (OpenStreetMap) require internet; saved Bangladesh district and location details remain available once reconnected to your local server.</li>
+          <li>Private authenticated pages are never cached by the Service Worker for your security.</li>
+        </ul>
+      </div>
+      <a href="/" class="btn btn-lf-primary btn-sm">Try Reconnecting</a>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

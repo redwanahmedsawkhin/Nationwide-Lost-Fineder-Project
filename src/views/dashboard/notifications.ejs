@@ -1,0 +1,44 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container" style="max-width: 820px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h1 class="h2 fw-bold mb-0">Notifications</h1>
+      <form action="/notifications/read-all" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn-outline-primary btn-sm">Mark All as Read</button>
+      </form>
+    </div>
+
+    <div class="lf-card">
+      <% if (notifications.length === 0) { %>
+        <div class="p-5 text-center text-muted">No notifications yet.</div>
+      <% } else { %>
+        <div class="list-group list-group-flush">
+          <% notifications.forEach((n) => { %>
+            <div class="list-group-item p-3 d-flex justify-content-between align-items-start gap-3 <%= n.is_read ? '' : 'bg-primary-subtle bg-opacity-10' %>">
+              <div>
+                <div class="fw-bold small"><%= n.title %> <% if (!n.is_read) { %><span class="badge bg-primary ms-1">New</span><% } %></div>
+                <p class="small text-muted mb-1"><%= n.message %></p>
+                <div class="text-muted" style="font-size: 0.75rem;"><%= formatDateTime(n.created_at) %></div>
+              </div>
+              <div class="d-flex gap-2 align-items-center flex-shrink-0">
+                <% if (n.link_url) { %>
+                  <a href="<%= n.link_url %>" class="btn btn-outline-primary btn-sm">Open</a>
+                <% } %>
+                <% if (!n.is_read) { %>
+                  <form action="/notifications/<%= n.id %>/read" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Read</button>
+                  </form>
+                <% } %>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

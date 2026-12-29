@@ -1,0 +1,54 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <h1 class="h3 fw-bold mb-1">Verified Organizations Management</h1>
+        <p class="small text-muted mb-4">Organizations (universities, police stations, hospitals, railway/bus operators) require documented supporting evidence and formal administrator approval before being marked Verified.</p>
+
+        <div class="lf-card p-3">
+          <% if (organizations.length === 0) { %>
+            <p class="small text-muted mb-0">No organization applications yet.</p>
+          <% } else { %>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Organizations table">
+              <table class="table table-sm align-middle small mb-0">
+                <thead><tr><th>Organization</th><th>Type / District</th><th>Status</th><th>Verification Review</th></tr></thead>
+                <tbody>
+                  <% organizations.forEach((o) => { %>
+                    <tr>
+                      <td>
+                        <div class="fw-semibold"><%= o.name %></div>
+                        <div class="text-muted"><%= o.contact_email %> &bull; Reg: <%= o.registration_number || '—' %></div>
+                      </td>
+                      <td><%= humanStatus(o.org_type) %><br><span class="text-muted"><%= o.district_name || '—' %></span></td>
+                      <td><span class="badge <%= statusBadgeClass(o.verification_status) %>"><%= humanStatus(o.verification_status) %></span></td>
+                      <td>
+                        <form action="/admin/organizations/<%= o.id %>" method="POST" class="d-flex flex-column gap-1">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                          <input type="text" name="evidence_notes" class="form-control form-control-sm" value="<%= o.evidence_notes || '' %>" placeholder="Supporting verification evidence notes...">
+                          <div class="d-flex gap-1">
+                            <select name="verification_status" class="form-select form-select-sm">
+                              <option value="pending" <%= o.verification_status === 'pending' ? 'selected' : '' %>>Pending</option>
+                              <option value="verified" <%= o.verification_status === 'verified' ? 'selected' : '' %>>Approve Verified</option>
+                              <option value="rejected" <%= o.verification_status === 'rejected' ? 'selected' : '' %>>Reject</option>
+                              <option value="suspended" <%= o.verification_status === 'suspended' ? 'selected' : '' %>>Suspend</option>
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Save</button>
+                          </div>
+                        </form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

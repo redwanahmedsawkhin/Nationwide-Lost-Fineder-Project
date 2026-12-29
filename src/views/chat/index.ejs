@@ -1,0 +1,38 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container" style="max-width: 860px;">
+    <h1 class="h2 fw-bold mb-1">Secure Case Messages</h1>
+    <p class="small text-muted mb-4">Private, case-linked communication between verified owners and finders. Personal contact info is never exposed automatically.</p>
+
+    <div class="lf-card">
+      <% if (conversations.length === 0) { %>
+        <div class="p-5 text-center text-muted">
+          <i class="bi bi-chat-dots fs-1 d-block mb-2"></i>
+          No active conversations yet. Conversations open when an ownership claim is reviewed or approved.
+        </div>
+      <% } else { %>
+        <div class="list-group list-group-flush">
+          <% conversations.forEach((c) => {
+               const otherName = Number(c.participant_one_id) === Number(currentUser.id) ? c.p2_name : c.p1_name;
+          %>
+            <a href="/chat/<%= c.id %>" class="list-group-item list-group-item-action p-3 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-bold"><%= otherName %> <span class="badge bg-light text-dark border font-monospace ms-1"><%= c.claim_code || c.found_case_id || 'Case' %></span></div>
+                <div class="small text-muted"><%= c.last_message ? c.last_message.slice(0, 90) : 'No messages yet — start chatting safely.' %></div>
+              </div>
+              <div class="text-end">
+                <% if (c.unread_count > 0) { %>
+                  <span class="badge bg-danger rounded-pill"><%= c.unread_count %></span>
+                <% } %>
+                <div class="small text-muted"><%= c.last_message_at ? formatDate(c.last_message_at) : '' %></div>
+              </div>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

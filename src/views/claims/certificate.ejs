@@ -1,0 +1,50 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container" style="max-width: 820px;">
+    <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+      <a href="/dashboard" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Dashboard</a>
+      <div class="d-flex gap-2">
+        <a href="/recoveries/<%= recovery.id %>/certificate.pdf" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Download PDF Certificate</a>
+        <button type="button" class="btn btn-lf-primary btn-sm" data-print-page><i class="bi bi-printer me-1" aria-hidden="true"></i>Print Certificate</button>
+      </div>
+    </div>
+
+    <div class="lf-card p-4 p-md-5 border-2 border-primary">
+      <div class="text-center border-bottom pb-4 mb-4">
+        <div class="text-uppercase small fw-bold text-primary letter-spacing-1">LostFinder Bangladesh</div>
+        <h1 class="h2 fw-bold mt-1 mb-1">Certificate of Verified Item Recovery</h1>
+        <p class="small text-muted mb-0">Issued upon dual-party verification and completed physical handover confirmation.</p>
+      </div>
+
+      <dl class="row small mb-4">
+        <dt class="col-sm-4 text-muted">Recovery Code</dt>
+        <dd class="col-sm-8 font-monospace fw-bold"><%= recovery.recovery_code %></dd>
+        <dt class="col-sm-4 text-muted">Claim Reference</dt>
+        <dd class="col-sm-8 font-monospace"><%= recovery.claim_code %></dd>
+        <dt class="col-sm-4 text-muted">Report Reference</dt>
+        <dd class="col-sm-8 font-monospace"><%= recovery.found_case_id || recovery.lost_case_id || '—' %></dd>
+        <dt class="col-sm-4 text-muted">Category &amp; District</dt>
+        <dd class="col-sm-8"><%= recovery.category_name %> &bull; <%= recovery.district_name %></dd>
+        <dt class="col-sm-4 text-muted">Verified Owner</dt>
+        <dd class="col-sm-8 fw-semibold"><%= recovery.owner_name %></dd>
+        <dt class="col-sm-4 text-muted">Returning Party / Finder</dt>
+        <dd class="col-sm-8 fw-semibold"><%= recovery.finder_name %></dd>
+        <dt class="col-sm-4 text-muted">Completed On</dt>
+        <dd class="col-sm-8"><%= formatDateTime(recovery.recovered_at) %></dd>
+      </dl>
+
+      <% if (recovery.recovery_story) { %>
+        <div class="p-3 bg-light rounded small mb-4">
+          <strong>Recovery Note:</strong> <%= recovery.recovery_story %>
+        </div>
+      <% } %>
+
+      <div class="small text-muted text-center border-top pt-3">
+        Verified record stored in LostFinder Bangladesh. Certificates are never generated for pending, rejected, or unconfirmed claims.
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

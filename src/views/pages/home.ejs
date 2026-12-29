@@ -1,0 +1,258 @@
+<%- include('../partials/header') %>
+
+<!-- Editorial Hero Section -->
+<section class="lf-hero">
+  <div class="container">
+    <div class="row align-items-center g-4 g-lg-5">
+      <div class="col-lg-7">
+        <div class="lf-hero-eyebrow mb-3">
+          <i class="bi bi-shield-check" aria-hidden="true"></i>
+          <span>Nationwide Lost &amp; Found Network &bull; Bangladesh</span>
+        </div>
+        <h1 class="lf-hero-title mb-3">Lost Something? Let's Find It Together.</h1>
+        <p class="text-muted fs-5 mb-4" style="max-width: 600px;">
+          Report lost or found belongings across all 64 districts of Bangladesh with structured location search, transparent attribute matching, and private ownership verification.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a href="/items/lost/new" class="btn btn-lf-lost btn-lg px-4">
+            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>Report Lost Item
+          </a>
+          <a href="/items/found/new" class="btn btn-lf-found btn-lg px-4">
+            <i class="bi bi-check2-circle me-2" aria-hidden="true"></i>Report Found Item
+          </a>
+        </div>
+
+        <search>
+          <form action="/search" method="GET" class="lf-hero-search" aria-label="Quick search lost and found reports">
+            <div class="row g-2 align-items-center">
+              <div class="col-md-5">
+                <label for="hero-q" class="visually-hidden">Search item name, brand, or location</label>
+                <input type="search" id="hero-q" name="q" list="hero-search-suggestions" data-search-suggest class="form-control border-0" placeholder="Search phone, wallet, NID...">
+                <datalist id="hero-search-suggestions"></datalist>
+              </div>
+              <div class="col-md-3">
+                <label for="hero-div" class="visually-hidden">Division</label>
+                <select id="hero-div" name="division_id" class="form-select border-0 lf-surface-muted">
+                  <option value="">All Divisions</option>
+                  <% divisions.forEach((d) => { %>
+                    <option value="<%= d.id %>"><%= d.name %> (<%= d.name_bn %>)</option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label for="hero-type" class="visually-hidden">Report Type</label>
+                <select id="hero-type" name="type" class="form-select border-0 lf-surface-muted">
+                  <option value="all">All</option>
+                  <option value="lost">Lost</option>
+                  <option value="found">Found</option>
+                </select>
+              </div>
+              <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-lf-primary">
+                  <i class="bi bi-search me-1" aria-hidden="true"></i>Search
+                </button>
+              </div>
+            </div>
+          </form>
+        </search>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="lf-hero-stats-panel">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 text-uppercase fw-bold text-muted mb-0" style="letter-spacing: 0.05em;">Live Platform Overview</h2>
+            <span class="badge bg-success-subtle text-success">Live Database</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="lf-stat-card">
+                <div class="lf-stat-label">Lost Reports</div>
+                <div class="lf-stat-value"><%= stats.lostTotal %></div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="lf-stat-card">
+                <div class="lf-stat-label">Found Reports</div>
+                <div class="lf-stat-value"><%= stats.foundTotal %></div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="lf-stat-card">
+                <div class="lf-stat-label">Computed Matches</div>
+                <div class="lf-stat-value"><%= stats.matchesTotal %></div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="lf-stat-card">
+                <div class="lf-stat-label">Verified Recoveries</div>
+                <div class="lf-stat-value"><%= stats.recoveriesTotal %></div>
+              </div>
+            </div>
+          </div>
+          <div class="small text-muted mt-3 d-flex align-items-center gap-2">
+            <i class="bi bi-geo-alt text-primary" aria-hidden="true"></i>
+            <span>Covering all <strong><%= stats.districtsCovered %> Districts</strong> across 8 Divisions. Counts come directly from live records.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Popular Item Categories -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1">Browse by Category</h2>
+        <p class="small text-muted mb-0">Filter nationwide Lost &amp; Found reports (English &amp; বাংলা)</p>
+      </div>
+      <a href="/search" class="btn btn-lf-outline btn-sm">All Filters</a>
+    </div>
+    <div class="row g-3">
+      <% categories.forEach((cat) => { %>
+        <div class="col-6 col-md-4 col-lg-3">
+          <a href="/search?category_id=<%= cat.id %>" class="lf-category-pill h-100">
+            <span class="lf-category-icon" aria-hidden="true"><i class="bi <%= cat.icon %>"></i></span>
+            <span class="overflow-hidden">
+              <span class="d-block fw-semibold small text-truncate"><%= cat.name %></span>
+              <span class="d-block text-muted text-truncate" style="font-size: 0.76rem;"><%= cat.name_bn || '' %></span>
+            </span>
+          </a>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Lost Reports -->
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+      <div>
+        <h2 class="h4 fw-bold mb-1">Recent Lost Items</h2>
+        <p class="small text-muted mb-0">Spotted any of these belongings? File a Found Report to help reunite them safely.</p>
+      </div>
+      <a href="/items/lost" class="btn btn-lf-outline btn-sm">View All Lost</a>
+    </div>
+    <% if (recentLost.length === 0) { %>
+      <div class="lf-card p-4 text-center text-muted small">No active Lost Reports yet.</div>
+    <% } else { %>
+      <div class="row g-4">
+        <% recentLost.forEach((item) => { %>
+          <div class="col-md-6 col-lg-4">
+            <%- include('../partials/report-card', { item }) %>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<!-- Recent Found Reports -->
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+      <div>
+        <h2 class="h4 fw-bold mb-1">Recent Found Items</h2>
+        <p class="small text-muted mb-0">Private identifying details remain encrypted and hidden until ownership is verified.</p>
+      </div>
+      <a href="/items/found" class="btn btn-lf-outline btn-sm">View All Found</a>
+    </div>
+    <% if (recentFound.length === 0) { %>
+      <div class="lf-card p-4 text-center text-muted small">No active Found Reports yet.</div>
+    <% } else { %>
+      <div class="row g-4">
+        <% recentFound.forEach((item) => { %>
+          <div class="col-md-6 col-lg-4">
+            <%- include('../partials/report-card', { item }) %>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<!-- How It Works & Matching Transparency -->
+<section class="py-5 lf-surface lf-border-top lf-border-bottom mt-4">
+  <div class="container">
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-5">
+        <h2 class="h3 fw-bold mb-2">How LostFinder Works</h2>
+        <p class="text-muted small mb-4">
+          Designed for accountability and privacy — replacing disorganized social media posts with structured tracking, weighted matching, and human-verified handovers.
+        </p>
+        <div class="lf-ai-box mb-3">
+          <h3 class="h6 fw-bold mb-1"><i class="bi bi-diagram-3 me-1 text-success" aria-hidden="true"></i>Transparent 9-Attribute Matching</h3>
+          <p class="small text-muted mb-0">
+            Reports are scored across Category, Item Name, Brand, Model, Color, Description, Location Proximity, Date/Time, and Unique Characteristics. Scores are suggestions only — never proof of ownership.
+          </p>
+        </div>
+        <a href="/safety-center" class="btn btn-lf-outline btn-sm">Read Privacy &amp; Safety Guidelines</a>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="lf-card p-3 h-100">
+              <div class="fw-bold small text-primary mb-1">01 &bull; File a Structured Report</div>
+              <p class="small text-muted mb-0">Submit a Lost or Found report with Division → District → Upazila precision and receive a unique Case ID.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="lf-card p-3 h-100">
+              <div class="fw-bold small text-primary mb-1">02 &bull; Automatic Match Alerts</div>
+              <p class="small text-muted mb-0">Opposite-type reports are evaluated automatically with matched, missing, and conflicting attributes shown clearly.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="lf-card p-3 h-100">
+              <div class="fw-bold small text-primary mb-1">03 &bull; Private Ownership Proof</div>
+              <p class="small text-muted mb-0">Claimants answer finder verification questions and upload supporting proof privately; multiple claimants escalate to admin review.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="lf-card p-3 h-100">
+              <div class="fw-bold small text-primary mb-1">04 &bull; Dual-Confirmed Handover</div>
+              <p class="small text-muted mb-0">Coordinate via internal real-time chat without exposing phone numbers. Both parties confirm handover to close the case.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Real Database-Driven Recovery Stories -->
+<section class="py-5">
+  <div class="container">
+    <div class="mb-3">
+      <h2 class="h4 fw-bold mb-1">Verified Recovery Stories</h2>
+      <p class="small text-muted mb-0">Displayed exclusively from completed, dual-confirmed database recovery records.</p>
+    </div>
+    <% if (recoveryStories.length === 0) { %>
+      <div class="lf-card p-4 text-center">
+        <p class="mb-1 fw-semibold small">No public recovery stories shared yet.</p>
+        <p class="small text-muted mb-0">Completed recoveries appear here once both owner and finder confirm handover and opt in to share their story.</p>
+      </div>
+    <% } else { %>
+      <div class="row g-4">
+        <% recoveryStories.forEach((story) => { %>
+          <div class="col-md-6">
+            <div class="lf-card p-4 h-100">
+              <div class="d-flex justify-content-between small text-muted mb-2">
+                <span class="badge bg-success-subtle text-success"><%= story.category_name %> &bull; <%= story.district_name %></span>
+                <span><%= formatDate(story.recovered_at) %></span>
+              </div>
+              <p class="mb-2">"<%= story.recovery_story || 'Successfully reunited through LostFinder Bangladesh safe handover.' %>"</p>
+              <div class="small text-muted font-monospace">Recovery Ref: <%= story.recovery_code %></div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

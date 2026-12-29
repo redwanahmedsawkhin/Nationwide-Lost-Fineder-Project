@@ -1,0 +1,406 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h1 class="h2 fw-bold mb-1">Welcome, <%= currentUser.full_name %></h1>
+        <div class="small text-muted d-flex flex-wrap align-items-center gap-2">
+          <span>Account Verification: <strong class="text-body"><%= humanStatus(currentUser.user_verification_status) %></strong></span>
+          <% if (currentUser.is_email_verified) { %><span class="badge bg-success-subtle text-success">Email Verified</span><% } %>
+          <% if (currentUser.is_phone_verified) { %><span class="badge bg-success-subtle text-success">Phone Verified</span><% } %>
+        </div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="/items/lost/new" class="btn btn-lf-lost btn-sm"><i class="bi bi-exclamation-circle me-1"></i>Report Lost Item</a>
+        <a href="/items/found/new" class="btn btn-lf-found btn-sm"><i class="bi bi-check2-circle me-1"></i>Report Found Item</a>
+      </div>
+    </div>
+
+    <!-- Real DB KPI Tiles -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4 col-lg">
+        <div class="lf-stat-card">
+          <div class="lf-stat-label">My Lost Reports</div>
+          <div class="lf-stat-value"><%= stats.totalLost %></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg">
+        <div class="lf-stat-card">
+          <div class="lf-stat-label">My Found Reports</div>
+          <div class="lf-stat-value"><%= stats.totalFound %></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg">
+        <div class="lf-stat-card">
+          <div class="lf-stat-label">Potential Matches</div>
+          <div class="lf-stat-value" style="color: var(--lf-secondary);"><%= stats.potentialMatches %></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-6 col-lg">
+        <div class="lf-stat-card">
+          <div class="lf-stat-label">Active Claims</div>
+          <div class="lf-stat-value text-warning"><%= stats.activeClaims %></div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg">
+        <div class="lf-stat-card">
+          <div class="lf-stat-label">Recovered Items</div>
+          <div class="lf-stat-value text-success"><%= stats.recoveredItems %></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <!-- Claim Requests on My Lost Reports (Direct Claim Management) -->
+        <div class="lf-card p-4 mb-4" id="claim-requests">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h2 class="h5 fw-bold mb-0"><i class="bi bi-inbox me-1 text-primary" aria-hidden="true"></i>Claim Requests on My Lost Reports (<%= lostClaimRequests.length %>)</h2>
+              <p class="small text-muted mb-0">Review incoming "I Found This Item" and "This Item Belongs to Me" claims directly on your Lost Reports.</p>
+            </div>
+            <a href="/claims" class="btn btn-outline-secondary btn-sm">All Claims</a>
+          </div>
+
+          <% if (lostClaimRequests.length === 0) { %>
+            <p class="small text-muted mb-0">No direct claim requests have been submitted on your Lost Reports yet.</p>
+          <% } else { %>
+            <div class="d-flex flex-column gap-3">
+              <% lostClaimRequests.forEach((cr) => { %>
+                <div class="border rounded p-3">
+                  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                      <span class="font-monospace fw-bold small me-1"><%= cr.claim_code %></span>
+                      <span class="badge <%= cr.claim_type === 'FOUND_BY_CLAIMANT' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-primary-subtle text-primary border border-primary-subtle' %> me-1">
+                        <%= humanClaimType(cr.claim_type) %>
+                      </span>
+                      <span class="badge <%= statusBadgeClass(cr.claim_status) %>"><%= humanStatus(cr.claim_status) %></span>
+                    </div>
+                    <span class="small text-muted"><%= formatDateTime(cr.created_at) %></span>
+                  </div>
+
+                  <div class="small mb-2">
+                    <strong>Report:</strong> <a href="/lost/<%= cr.target_lost_id %>" class="text-decoration-none"><%= cr.item_name %> (<span class="font-monospace"><%= cr.lost_case_id %></span>)</a>
+                  </div>
+
+                  <div class="small mb-2 d-flex flex-wrap align-items-center gap-1">
+                    <strong>Claimant:</strong> <span><%= cr.claimant_name %></span>
+                    <% if (cr.claimant_email_verified) { %><span class="badge bg-success-subtle text-success">Email Verified</span><% } %>
+                    <% if (cr.claimant_phone_verified) { %><span class="badge bg-success-subtle text-success">Phone Verified</span><% } %>
+                    <% if (cr.claimant_recovery_count > 0) { %><span class="badge bg-info-subtle text-info"><%= cr.claimant_recovery_count %> Recoveries</span><% } %>
+                  </div>
+
+                  <div class="small bg-body-tertiary rounded p-2 mb-2">
+                    <% if (cr.claim_type === 'FOUND_BY_CLAIMANT') { %>
+                      <div><strong>Has item physically:</strong> <%= Number(cr.has_item_physically) === 1 ? 'Yes' : 'No' %></div>
+                      <div><strong>Found location:</strong> <%= cr.found_location_text || '—' %> &bull; <strong>Found date:</strong> <%= formatDate(cr.found_date) %></div>
+                      <% if (cr.claimant_message) { %><div class="mt-1"><strong>Message:</strong> <%= cr.claimant_message %></div><% } %>
+                    <% } else { %>
+                      <div><strong>Ownership statement:</strong> <%= cr.ownership_statement %></div>
+                      <% if (cr.private_identifying_feature) { %><div class="mt-1"><strong>Private identifying feature:</strong> <%= cr.private_identifying_feature %></div><% } %>
+                      <% if (cr.claimant_message) { %><div class="mt-1"><strong>Message:</strong> <%= cr.claimant_message %></div><% } %>
+                    <% } %>
+                  </div>
+
+                  <% if (cr.first_evidence_id) { %>
+                    <div class="mb-2">
+                      <% if (cr.first_evidence_mime && cr.first_evidence_mime.startsWith('image/')) { %>
+                        <a href="/files/private/evidence/<%= cr.first_evidence_id %>" target="_blank" class="d-inline-flex align-items-center gap-2 text-decoration-none small">
+                          <img src="/files/private/evidence/<%= cr.first_evidence_id %>" alt="Supporting claim evidence" class="rounded border" style="width: 56px; height: 42px; object-fit: cover;">
+                          <span>View Supporting Photo (<%= cr.first_evidence_name %>)</span>
+                        </a>
+                      <% } else { %>
+                        <a href="/files/private/evidence/<%= cr.first_evidence_id %>" target="_blank" class="btn btn-outline-secondary btn-sm">
+                          <i class="bi bi-file-earmark-lock me-1" aria-hidden="true"></i>Supporting Proof: <%= cr.first_evidence_name %>
+                        </a>
+                      <% } %>
+                    </div>
+                  <% } %>
+
+                  <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                    <a href="/claims/<%= cr.id %>" class="btn btn-outline-primary btn-sm">
+                      <i class="bi bi-eye me-1" aria-hidden="true"></i>Review Claim
+                    </a>
+                    <% if (['pending', 'under_review', 'more_info_required'].includes(cr.claim_status)) { %>
+                      <% if (cr.claim_status !== 'more_info_required') { %>
+                        <button type="button" class="btn btn-outline-warning btn-sm" data-open-dialog="dash-moreinfo-<%= cr.id %>">
+                          <i class="bi bi-question-circle me-1" aria-hidden="true"></i>Request More Info
+                        </button>
+                      <% } %>
+                      <button type="button" class="btn btn-success btn-sm" data-open-dialog="dash-accept-<%= cr.id %>">
+                        <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Accept Claim
+                      </button>
+                      <button type="button" class="btn btn-outline-danger btn-sm" data-open-dialog="dash-reject-<%= cr.id %>">
+                        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Reject Claim
+                      </button>
+                    <% } %>
+                  </div>
+                </div>
+
+                <% if (['pending', 'under_review', 'more_info_required'].includes(cr.claim_status)) { %>
+                  <!-- Request More Information Dialog -->
+                  <dialog id="dash-moreinfo-<%= cr.id %>" class="lf-dialog" closedby="any" aria-labelledby="dash-mi-title-<%= cr.id %>">
+                    <h1 id="dash-mi-title-<%= cr.id %>" class="h5 fw-bold mb-2">Request More Information (<%= cr.claim_code %>)</h1>
+                    <p class="small text-muted mb-3">Ask the claimant for a clearer detail or supporting proof. Never ask for passwords, OTPs, or bank details.</p>
+                    <form action="/claims/<%= cr.id %>/action" method="POST">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <input type="hidden" name="action" value="request_more_info">
+                      <div class="mb-3">
+                        <label for="dash-mi-note-<%= cr.id %>" class="form-label small fw-semibold">What additional information do you need? <span class="text-danger">*</span></label>
+                        <textarea id="dash-mi-note-<%= cr.id %>" name="more_info_request_note" class="form-control form-control-sm" rows="3" required minlength="8" maxlength="480" placeholder="e.g. Please describe the back cover or share a closer photo of the corner mark."></textarea>
+                      </div>
+                      <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" formmethod="dialog" formnovalidate class="btn btn-outline-secondary btn-sm">Cancel</button>
+                        <button type="submit" class="btn btn-warning btn-sm">Send Request</button>
+                      </div>
+                    </form>
+                  </dialog>
+
+                  <!-- Accept Claim Confirmation Dialog -->
+                  <dialog id="dash-accept-<%= cr.id %>" class="lf-dialog" closedby="any" aria-labelledby="dash-acc-title-<%= cr.id %>">
+                    <h1 id="dash-acc-title-<%= cr.id %>" class="h5 fw-bold mb-2">Accept Claim <%= cr.claim_code %>?</h1>
+                    <p class="small text-muted mb-3">
+                      Accepting opens handover coordination with <strong><%= cr.claimant_name %></strong>.
+                      <strong>This does NOT mark your item as recovered</strong> — recovery completes only after both parties confirm physical handover.
+                    </p>
+                    <form action="/claims/<%= cr.id %>/action" method="POST">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <input type="hidden" name="action" value="accept">
+                      <div class="mb-3">
+                        <label for="dash-acc-notes-<%= cr.id %>" class="form-label small fw-semibold">Optional Private Internal Note (Hidden from claimant)</label>
+                        <textarea id="dash-acc-notes-<%= cr.id %>" name="internal_notes" class="form-control form-control-sm" rows="2" maxlength="1000"></textarea>
+                      </div>
+                      <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" formmethod="dialog" formnovalidate class="btn btn-outline-secondary btn-sm" autofocus>Cancel</button>
+                        <button type="submit" class="btn btn-success btn-sm">Confirm Accept Claim</button>
+                      </div>
+                    </form>
+                  </dialog>
+
+                  <!-- Reject Claim Confirmation Dialog -->
+                  <dialog id="dash-reject-<%= cr.id %>" class="lf-dialog" closedby="any" aria-labelledby="dash-rej-title-<%= cr.id %>">
+                    <h1 id="dash-rej-title-<%= cr.id %>" class="h5 fw-bold mb-2 text-danger">Reject Claim <%= cr.claim_code %>?</h1>
+                    <p class="small text-muted mb-3">Rejected claims cannot proceed to handover. Provide a clear reason for the claimant; internal notes stay private.</p>
+                    <form action="/claims/<%= cr.id %>/action" method="POST">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <input type="hidden" name="action" value="reject">
+                      <div class="mb-3">
+                        <label for="dash-rej-reason-<%= cr.id %>" class="form-label small fw-semibold">Rejection Reason (Visible to claimant) <span class="text-danger">*</span></label>
+                        <textarea id="dash-rej-reason-<%= cr.id %>" name="rejection_reason" class="form-control form-control-sm" rows="2" required minlength="5" maxlength="480" placeholder="e.g. Identifying details did not match the lost item."></textarea>
+                      </div>
+                      <div class="mb-3">
+                        <label for="dash-rej-internal-<%= cr.id %>" class="form-label small fw-semibold">Optional Private Internal Note (Never shown to claimant)</label>
+                        <textarea id="dash-rej-internal-<%= cr.id %>" name="internal_notes" class="form-control form-control-sm" rows="2" maxlength="1000"></textarea>
+                      </div>
+                      <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" formmethod="dialog" formnovalidate class="btn btn-outline-secondary btn-sm" autofocus>Cancel</button>
+                        <button type="submit" class="btn btn-danger btn-sm">Confirm Reject Claim</button>
+                      </div>
+                    </form>
+                  </dialog>
+                <% } %>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- My Lost Reports -->
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">My Lost Reports</h2>
+            <a href="/items/lost/new" class="btn btn-outline-danger btn-sm">+ New Lost</a>
+          </div>
+          <% if (myLost.length === 0) { %>
+            <p class="small text-muted mb-0">You have not filed any Lost Reports yet.</p>
+          <% } else { %>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="My Lost Reports">
+              <table class="table table-sm align-middle mb-0">
+                <thead>
+                  <tr><th>Case ID</th><th>Item</th><th>District</th><th>Claims</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                  <% myLost.forEach((r) => { %>
+                    <tr>
+                      <td class="font-monospace small"><%= r.case_id %></td>
+                      <td class="fw-semibold"><%= r.item_name %></td>
+                      <td class="small"><%= r.district_name %></td>
+                      <td><span class="badge bg-body-tertiary text-body border"><%= r.claim_count || 0 %></span></td>
+                      <td><span class="badge <%= statusBadgeClass(r.report_status) %>"><%= humanStatus(r.report_status) %></span></td>
+                      <td class="text-end"><a href="/lost/<%= r.id %>" class="btn btn-outline-primary btn-sm">View</a></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- My Found Reports -->
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">My Found Reports</h2>
+            <a href="/items/found/new" class="btn btn-outline-success btn-sm">+ New Found</a>
+          </div>
+          <% if (myFound.length === 0) { %>
+            <p class="small text-muted mb-0">You have not filed any Found Reports yet.</p>
+          <% } else { %>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="My Found Reports">
+              <table class="table table-sm align-middle mb-0">
+                <thead>
+                  <tr><th>Case ID</th><th>Item</th><th>District</th><th>Claims</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                  <% myFound.forEach((r) => { %>
+                    <tr>
+                      <td class="font-monospace small"><%= r.case_id %></td>
+                      <td class="fw-semibold"><%= r.item_name %></td>
+                      <td class="small"><%= r.district_name %></td>
+                      <td><span class="badge bg-body-tertiary text-body border"><%= r.claim_count %></span></td>
+                      <td><span class="badge <%= statusBadgeClass(r.report_status) %>"><%= humanStatus(r.report_status) %></span></td>
+                      <td class="text-end"><a href="/found/<%= r.id %>" class="btn btn-outline-secondary btn-sm">View</a></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Recovery History -->
+        <div class="lf-card p-4 mb-4">
+          <h2 class="h5 fw-bold mb-3">Recovery History</h2>
+          <% if (recoveries.length === 0) { %>
+            <p class="small text-muted mb-0">Completed dual-confirmed recoveries will be recorded here.</p>
+          <% } else { %>
+            <div class="list-group list-group-flush small">
+              <% recoveries.forEach((rec) => { %>
+                <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                  <div>
+                    <strong class="font-monospace"><%= rec.recovery_code %></strong> &bull; <%= rec.category_name %> (<%= rec.district_name %>)
+                    <div class="text-muted"><%= [rec.found_case_id, rec.lost_case_id].filter(Boolean).join(' / ') %></div>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-success"><%= formatDate(rec.recovered_at) %></span>
+                    <a href="/recoveries/<%= rec.id %>/certificate" class="btn btn-outline-success btn-sm py-0 px-2">Certificate</a>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- AI Recommended Relevant Reports -->
+        <% if (typeof recommendations !== 'undefined' && recommendations && recommendations.length > 0) { %>
+          <div class="lf-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h2 class="h5 fw-bold mb-0"><i class="bi bi-lightbulb text-warning me-1" aria-hidden="true"></i><%= t('dashboard.recommendations', 'Suggested Relevant Reports') %></h2>
+              <a href="/search" class="small">Explore More</a>
+            </div>
+            <div class="row g-3 small">
+              <% recommendations.forEach((rec) => { %>
+                <div class="col-md-6">
+                  <a href="/<%= rec.report_type %>/<%= rec.id %>" class="d-block border rounded p-3 text-decoration-none text-body h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <span class="badge <%= rec.report_type === 'lost' ? 'lf-type-badge-lost' : 'lf-type-badge-found' %>"><%= rec.report_type.toUpperCase() %></span>
+                      <span class="text-muted font-monospace"><%= rec.case_id %></span>
+                    </div>
+                    <div class="fw-semibold"><%= rec.item_name %></div>
+                    <div class="text-muted"><%= rec.district_name %> &bull; <%= rec.recommendation_reason %></div>
+                  </a>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Right Sidebar: Matches, Claims, Notifications -->
+      <div class="col-lg-4">
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 fw-bold mb-0">My Potential Matches</h2>
+            <a href="/matches" class="small">View All</a>
+          </div>
+          <% if (myMatches.length === 0) { %>
+            <p class="small text-muted mb-0">No potential matches yet.</p>
+          <% } else { %>
+            <div class="list-group list-group-flush small">
+              <% myMatches.slice(0, 5).forEach((m) => { %>
+                <a href="/matches/<%= m.id %>" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-semibold"><%= m.lost_item_name %></div>
+                    <div class="text-muted"><%= m.lost_case_id %> &harr; <%= m.found_case_id %></div>
+                  </div>
+                  <span class="badge bg-success"><%= Math.round(m.match_score) %>%</span>
+                </a>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 fw-bold mb-0">My Claims Activity</h2>
+            <a href="/claims" class="small">View All</a>
+          </div>
+          <% if (myClaims.length === 0) { %>
+            <p class="small text-muted mb-0">No active ownership claims.</p>
+          <% } else { %>
+            <div class="list-group list-group-flush small">
+              <% myClaims.slice(0, 5).forEach((c) => { %>
+                <a href="/claims/<%= c.id %>" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center gap-2">
+                  <div>
+                    <div class="fw-semibold"><%= c.item_name %></div>
+                    <div class="text-muted font-monospace"><%= c.claim_code %> &bull; <%= humanClaimType(c.claim_type) %></div>
+                  </div>
+                  <span class="badge <%= statusBadgeClass(c.claim_status) %>"><%= humanStatus(c.claim_status) %></span>
+                </a>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 fw-bold mb-0"><i class="bi bi-bookmark-heart text-primary me-1" aria-hidden="true"></i><%= t('dashboard.saved', 'Saved Watchlist') %></h2>
+            <a href="/saved" class="small">View All</a>
+          </div>
+          <% if (typeof savedItems === 'undefined' || !savedItems || savedItems.length === 0) { %>
+            <p class="small text-muted mb-0">No saved reports yet.</p>
+          <% } else { %>
+            <div class="list-group list-group-flush small">
+              <% savedItems.slice(0, 4).forEach((s) => { %>
+                <a href="/<%= s.report_type %>/<%= s.report_id %>" class="list-group-item list-group-item-action px-0">
+                  <div class="fw-semibold"><%= s.item_name %></div>
+                  <div class="text-muted"><%= s.case_id %> &bull; <%= s.district_name %></div>
+                </a>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="lf-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 fw-bold mb-0">Recent Notifications</h2>
+            <a href="/notifications" class="small">View All</a>
+          </div>
+          <% if (notifications.length === 0) { %>
+            <p class="small text-muted mb-0">You're all caught up!</p>
+          <% } else { %>
+            <div class="list-group list-group-flush small">
+              <% notifications.slice(0, 5).forEach((n) => { %>
+                <a href="<%= n.link_url || '/notifications' %>" class="list-group-item list-group-item-action px-0 <%= n.is_read ? 'opacity-75' : 'fw-semibold' %>">
+                  <div><%= n.title %></div>
+                  <div class="text-muted fw-normal"><%= n.message.slice(0, 80) %><%= n.message.length > 80 ? '...' : '' %></div>
+                </a>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

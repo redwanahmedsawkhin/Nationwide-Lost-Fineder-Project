@@ -1,0 +1,98 @@
+  </main>
+
+  <footer class="lf-footer">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="lf-brand-mark" aria-hidden="true"><i class="bi bi-compass-fill"></i></span>
+            <span class="fs-6 fw-bold text-white">LostFinder Bangladesh</span>
+          </div>
+          <p class="small mb-2 text-white-50">Lost Something? Let's Find It Together.</p>
+          <p class="small mb-0">A privacy-first nationwide Lost &amp; Found recovery platform covering all 8 Divisions and 64 Districts of Bangladesh.</p>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h2 class="h6 text-white fw-semibold mb-3">Reports</h2>
+          <ul class="list-unstyled small d-flex flex-column gap-2">
+            <li><a href="/items/lost">Browse Lost Items</a></li>
+            <li><a href="/items/found">Browse Found Items</a></li>
+            <li><a href="/search">Advanced Search</a></li>
+            <li><a href="/items/lost/new">Report Lost Item</a></li>
+            <li><a href="/items/found/new">Report Found Item</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-3">
+          <h2 class="h6 text-white fw-semibold mb-3">Trust &amp; Safety</h2>
+          <ul class="list-unstyled small d-flex flex-column gap-2">
+            <li><a href="/how-it-works">How Verification Works</a></li>
+            <li><a href="/safety-center">Safety &amp; Privacy Center</a></li>
+            <li><a href="/about">About &amp; Partner Organizations</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <h2 class="h6 text-white fw-semibold mb-3">Privacy Protection</h2>
+          <p class="small mb-0">
+            Phone numbers, email addresses, NID/IMEI numbers, private verification answers, and handover locations are never publicly disclosed.
+          </p>
+        </div>
+      </div>
+      <hr class="border-secondary opacity-25 my-4">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center small gap-2">
+        <span>&copy; <%= new Date().getFullYear() %> LostFinder Bangladesh.</span>
+        <div class="d-flex align-items-center gap-3">
+          <span>All 8 Divisions &bull; 64 Districts &bull; English &amp; বাংলা</span>
+          <button type="button" class="btn btn-link btn-sm p-0 text-white-50 text-decoration-none" data-open-dialog="lf-shortcuts-dialog">
+            <i class="bi bi-keyboard me-1" aria-hidden="true"></i>Shortcuts (?)
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Accessible Keyboard Shortcuts Dialog -->
+  <dialog id="lf-shortcuts-dialog" class="lf-dialog" closedby="any" aria-labelledby="lf-shortcuts-title">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 id="lf-shortcuts-title" class="h5 fw-bold mb-0"><i class="bi bi-keyboard me-2" aria-hidden="true"></i>Keyboard Shortcuts</h1>
+      <button type="button" class="btn-close" data-close-dialog aria-label="Close shortcuts dialog"></button>
+    </div>
+    <p class="small text-muted mb-3">Shortcuts are active outside text inputs and form fields.</p>
+    <dl class="row small mb-3">
+      <dt class="col-4"><kbd>/</kbd></dt><dd class="col-8">Go to Search</dd>
+      <dt class="col-4"><kbd>g</kbd> then <kbd>d</kbd></dt><dd class="col-8">Open Dashboard</dd>
+      <dt class="col-4"><kbd>g</kbd> then <kbd>l</kbd></dt><dd class="col-8">Create Lost Report</dd>
+      <dt class="col-4"><kbd>g</kbd> then <kbd>f</kbd></dt><dd class="col-8">Create Found Report</dd>
+      <dt class="col-4"><kbd>g</kbd> then <kbd>n</kbd></dt><dd class="col-8">Open Notifications</dd>
+      <dt class="col-4"><kbd>?</kbd></dt><dd class="col-8">Show this shortcut guide</dd>
+      <dt class="col-4"><kbd>Esc</kbd></dt><dd class="col-8">Close open modal or lightbox</dd>
+    </dl>
+    <div class="text-end">
+      <button type="button" class="btn btn-outline-secondary btn-sm" data-close-dialog autofocus>Close</button>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <% if (currentUser) { %>
+    <script src="/socket.io/socket.io.js"></script>
+  <% } %>
+  <% if (typeof includeLeaflet !== 'undefined' && includeLeaflet) { %>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <% } %>
+  <% if (typeof includeCharts !== 'undefined' && includeCharts) { %>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="/js/admin-charts.js"></script>
+  <% } %>
+  <script src="/js/main.js"></script>
+  <% if (typeof includeDraftScript !== 'undefined' && includeDraftScript) { %>
+    <script src="/js/drafts.js"></script>
+  <% } %>
+  <% if (typeof includeAiScript !== 'undefined' && includeAiScript) { %>
+    <script src="/js/ai-assistant.js"></script>
+  <% } %>
+  <% if (typeof includeChatScript !== 'undefined' && includeChatScript) { %>
+    <script src="/js/chat.js"></script>
+  <% } %>
+  <% if (typeof includeAdminUsersScript !== 'undefined' && includeAdminUsersScript) { %>
+    <script src="/js/admin-users.js"></script>
+  <% } %>
+</body>
+</html>

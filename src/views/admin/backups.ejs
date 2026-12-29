@@ -1,0 +1,129 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h1 class="h3 fw-bold mb-0">Encrypted Database Backups &amp; Restore</h1>
+            <p class="small text-muted mb-0">Reuses the local AES-256-GCM + SHA-256 MySQL backup engine. Encryption keys and raw SQL are never exposed.</p>
+          </div>
+          <span class="badge bg-primary">Active DB: <%= activeDbClient.toUpperCase() %> (<%= activeDbName %>)</span>
+        </div>
+
+        <div class="lf-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-2"><i class="bi bi-cloud-arrow-down me-1" aria-hidden="true"></i>Create New Encrypted Backup</h2>
+          <p class="small text-muted mb-3">Runs <code>mysqldump --single-transaction --quick --routines --triggers</code> locally, compresses with gzip, encrypts with AES-256-GCM, and writes a SHA-256 manifest.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <form action="/admin/backups/create" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="tier" value="daily">
+              <button type="submit" class="btn btn-lf-primary btn-sm">
+                <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Create Daily Encrypted Backup
+              </button>
+            </form>
+            <form action="/admin/backups/create" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="tier" value="weekly">
+              <button type="submit" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-calendar-week me-1" aria-hidden="true"></i>Create Weekly Encrypted Backup
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="lf-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-3">Available Encrypted Backups (<%= backups.length %>)</h2>
+          <% if (backups.length === 0) { %>
+            <p class="small text-muted mb-0">No encrypted backup archives found yet. Click <strong>Create Daily Encrypted Backup</strong> above to generate your first archive.</p>
+          <% } else { %>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Encrypted backup archives">
+              <table class="table table-sm small align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Archive Filename</th>
+                    <th>Tier</th>
+                    <th>Size</th>
+                    <th>Timestamp</th>
+                    <th>SHA-256</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% backups.forEach((b, idx) => { %>
+                    <tr>
+                      <td class="font-monospace fw-semibold text-truncate" style="max-width: 220px;" title="<%= b.filename %>"><%= b.filename %></td>
+                      <td><span class="badge bg-secondary-subtle text-body border"><%= b.tier %></span></td>
+                      <td><%= Math.max(1, Math.round(b.sizeBytes / 1024)) %> KB</td>
+                      <td class="text-nowrap"><%= formatDateTime(b.createdAt) %></td>
+                      <td class="font-monospace text-muted"><%= b.sha256Prefix ? `${b.sha256Prefix}...` : 'No manifest' %></td>
+                      <td class="text-end text-nowrap">
+                        <form action="/admin/backups/verify" method="POST" class="d-inline">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                          <input type="hidden" name="tier" value="<%= b.tier %>">
+                          <input type="hidden" name="filename" value="<%= b.filename %>">
+                          <button type="submit" class="btn btn-outline-success btn-sm">Verify</button>
+                        </form>
+                        <button type="button" class="btn btn-outline-warning btn-sm" data-open-dialog="restore-dlg-<%= idx %>">Restore Test</button>
+                        <dialog id="restore-dlg-<%= idx %>" class="lf-dialog text-start" closedby="any" aria-labelledby="restore-title-<%= idx %>">
+                          <h1 id="restore-title-<%= idx %>" class="h5 fw-bold mb-2">Safe Verification Restore</h1>
+                          <p class="small text-muted mb-3">
+                            Restores <code><%= b.filename %></code> into a <strong>separate verification database</strong> (never overwriting the active <code><%= activeDbName %></code> database) after validating AES-256-GCM &amp; SHA-256 integrity.
+                          </p>
+                          <form action="/admin/backups/restore" method="POST">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <input type="hidden" name="tier" value="<%= b.tier %>">
+                            <input type="hidden" name="filename" value="<%= b.filename %>">
+                            <div class="mb-2">
+                              <label for="tdb-<%= idx %>" class="form-label small fw-semibold">Verification Target Database</label>
+                              <input type="text" id="tdb-<%= idx %>" name="target_db" class="form-control form-control-sm font-monospace" value="<%= activeDbName %>_restore_verify" required pattern="[a-zA-Z0-9_]{1,64}">
+                            </div>
+                            <div class="mb-3">
+                              <label for="cnf-<%= idx %>" class="form-label small fw-semibold">Type <code>RESTORE</code> to confirm</label>
+                              <input type="text" id="cnf-<%= idx %>" name="confirm_text" class="form-control form-control-sm font-monospace" required placeholder="RESTORE" autocomplete="off">
+                            </div>
+                            <div class="d-flex justify-content-end gap-2">
+                              <button type="button" class="btn btn-outline-secondary btn-sm" data-close-dialog>Cancel</button>
+                              <button type="submit" class="btn btn-warning btn-sm fw-semibold">Verify &amp; Restore</button>
+                            </div>
+                          </form>
+                        </dialog>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="lf-card p-4">
+          <h2 class="h6 fw-bold mb-3">Backup &amp; Restore History (<%= history.length %>)</h2>
+          <% if (history.length === 0) { %>
+            <p class="small text-muted mb-0">No backup operations logged yet.</p>
+          <% } else { %>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Backup history">
+              <table class="table table-sm small align-middle mb-0">
+                <thead><tr><th>Timestamp</th><th>Operation</th><th>Status</th><th>Archive / Details</th></tr></thead>
+                <tbody>
+                  <% history.forEach((h) => { %>
+                    <tr>
+                      <td class="text-nowrap"><%= formatDateTime(h.timestamp) %></td>
+                      <td class="font-monospace"><%= h.operation || '—' %></td>
+                      <td><span class="badge <%= h.status === 'success' ? 'bg-success' : 'bg-danger' %>"><%= h.status || 'unknown' %></span></td>
+                      <td class="text-muted"><%= h.filename || h.error || '—' %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

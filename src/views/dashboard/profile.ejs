@@ -1,0 +1,231 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container" style="max-width: 980px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h1 class="h2 fw-bold mb-1"><%= t('profile.title', 'Profile, Preferences & Contribution History') %></h1>
+        <p class="small text-muted mb-0">Manage your account details, language, theme, notification preferences, watchlist, and verified contributions.</p>
+      </div>
+      <a href="/profile/contributions.pdf" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Download Contribution Summary PDF
+      </a>
+    </div>
+
+    <% if (devOtpNotice) { %>
+      <div class="alert alert-info small" role="status"><%= devOtpNotice %></div>
+    <% } %>
+
+    <!-- Profile Completeness Progress Bar -->
+    <div class="lf-card p-3 mb-4">
+      <div class="d-flex justify-content-between align-items-center small mb-1">
+        <strong><%= t('profile.completeness', 'Profile Completeness') %></strong>
+        <span class="fw-bold text-primary"><%= typeof profileCompleteness !== 'undefined' ? profileCompleteness : 50 %>%</span>
+      </div>
+      <div class="progress" role="progressbar" aria-label="Profile completeness" aria-valuenow="<%= typeof profileCompleteness !== 'undefined' ? profileCompleteness : 50 %>" aria-valuemin="0" aria-valuemax="100" style="height: 8px;">
+        <div class="progress-bar bg-primary" style="width: <%= typeof profileCompleteness !== 'undefined' ? profileCompleteness : 50 %>%;"></div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <form action="/profile" method="POST" class="lf-card p-4 mb-4" data-bd-location-group>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <h2 class="h5 fw-bold mb-3">Account Information</h2>
+
+          <div class="mb-3">
+            <label for="prof-name" class="form-label fw-semibold">Full Name</label>
+            <input type="text" id="prof-name" name="full_name" class="form-control" required value="<%= profile.full_name %>">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email Address (Private)</label>
+            <input type="email" class="form-control bg-light" value="<%= profile.email %>" disabled>
+          </div>
+          <div class="mb-3">
+            <label for="prof-phone" class="form-label fw-semibold">Phone Number (Private)</label>
+            <input type="tel" id="prof-phone" name="phone" class="form-control" value="<%= profile.phone || '' %>">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-md-4">
+              <label for="prof-div" class="form-label small fw-semibold">Division</label>
+              <select id="prof-div" name="division_id" class="form-select form-select-sm" data-loc-division data-selected="<%= profile.division_id || '' %>">
+                <option value="">Select Division</option>
+                <% divisions.forEach((d) => { %>
+                  <option value="<%= d.id %>" <%= String(profile.division_id || '') === String(d.id) ? 'selected' : '' %>><%= d.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="prof-dist" class="form-label small fw-semibold">District</label>
+              <select id="prof-dist" name="district_id" class="form-select form-select-sm" data-loc-district data-selected="<%= profile.district_id || '' %>">
+                <option value="">Select District</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="prof-upa" class="form-label small fw-semibold">Upazila</label>
+              <select id="prof-upa" name="upazila_id" class="form-select form-select-sm" data-loc-upazila data-selected="<%= profile.upazila_id || '' %>">
+                <option value="">Select Upazila</option>
+              </select>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="prof-lang" class="form-label fw-semibold">Preferred Language</label>
+              <select id="prof-lang" name="preferred_language" class="form-select">
+                <option value="en" <%= profile.preferred_language !== 'bn' ? 'selected' : '' %>>English</option>
+                <option value="bn" <%= profile.preferred_language === 'bn' ? 'selected' : '' %>>বাংলা (Bengali)</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="prof-theme-mode" class="form-label fw-semibold">Appearance Theme</label>
+              <select id="prof-theme-mode" class="form-select" data-theme-mode-select>
+                <option value="system">System Preference</option>
+                <option value="light">Light Mode</option>
+                <option value="dark">Dark Mode</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="prof-bio" class="form-label fw-semibold">Short Bio</label>
+            <textarea id="prof-bio" name="bio" class="form-control" rows="2"><%= profile.bio || '' %></textarea>
+          </div>
+          <button type="submit" class="btn btn-lf-primary">Save Profile</button>
+        </form>
+
+        <!-- Notification Preferences -->
+        <form action="/profile/notifications" method="POST" class="lf-card p-4 mb-4" id="notification-preferences">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <h2 class="h5 fw-bold mb-1"><%= t('profile.notifications', 'Notification Preferences') %></h2>
+          <p class="small text-muted mb-3">Choose which non-essential in-app notifications you want to receive. Essential security and account notices remain active.</p>
+          <% const np = (typeof notifPrefs !== 'undefined' && notifPrefs) ? notifPrefs : { potential_matches: 1, strong_matches: 1, claim_updates: 1, messages: 1, recovery_updates: 1, system_announcements: 1 }; %>
+          <div class="d-flex flex-column gap-2 small mb-3">
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="strong_matches" value="1" <%= np.strong_matches ? 'checked' : '' %>> <span class="form-check-label">Strong Match alerts (90%+ similarity)</span></label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="potential_matches" value="1" <%= np.potential_matches ? 'checked' : '' %>> <span class="form-check-label">Potential Match &amp; Watchlist suggestions</span></label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="claim_updates" value="1" <%= np.claim_updates ? 'checked' : '' %>> <span class="form-check-label">Claim submissions, review requests &amp; decisions</span></label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="messages" value="1" <%= np.messages ? 'checked' : '' %>> <span class="form-check-label">New secure chat messages</span></label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="recovery_updates" value="1" <%= np.recovery_updates ? 'checked' : '' %>> <span class="form-check-label">Handover &amp; recovery completion updates</span></label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="system_announcements" value="1" <%= np.system_announcements ? 'checked' : '' %>> <span class="form-check-label">System announcements &amp; report expiry reminders</span></label>
+          </div>
+          <button type="submit" class="btn btn-outline-primary btn-sm">Save Notification Preferences</button>
+        </form>
+      </div>
+
+      <div class="col-lg-5">
+        <!-- Contribution Score & Real Badges -->
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 fw-bold mb-0"><i class="bi bi-award text-primary me-1" aria-hidden="true"></i><%= t('profile.contributions', 'Contribution Score & Badges') %></h2>
+            <span class="badge bg-primary fs-6"><%= (typeof contribution !== 'undefined' && contribution) ? contribution.totalPoints : 0 %> pts</span>
+          </div>
+          <p class="small text-muted mb-2">Points are awarded strictly for verified completed handovers (+50) and confirmed recoveries (+30) — never for posting volume or unconfirmed claims.</p>
+          <% if (typeof contribution !== 'undefined' && contribution && contribution.badges.length > 0) { %>
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              <% contribution.badges.forEach((b) => { %>
+                <span class="badge bg-success-subtle text-success border" title="<%= b.reason %>"><i class="bi bi-patch-check-fill me-1" aria-hidden="true"></i><%= b.badge_label %></span>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <div class="small text-muted mb-3">No community badges earned yet. Complete a verified recovery to unlock your first badge.</div>
+          <% } %>
+
+          <% if (typeof recentRecoveries !== 'undefined' && recentRecoveries.length > 0) { %>
+            <div class="border-top pt-2 small">
+              <div class="fw-semibold mb-1">Verified Recoveries (<%= recentRecoveries.length %>)</div>
+              <% recentRecoveries.forEach((rec) => { %>
+                <div class="d-flex justify-content-between align-items-center py-1">
+                  <span class="font-monospace"><%= rec.recovery_code %></span>
+                  <a href="/recoveries/<%= rec.id %>/certificate" class="btn btn-outline-success btn-sm py-0 px-2">Certificate</a>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="lf-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-2">User Verification Status</h2>
+          <div class="mb-3">
+            <span class="badge <%= statusBadgeClass(profile.user_verification_status) %>"><%= humanStatus(profile.user_verification_status) %></span>
+            <span class="badge bg-light text-dark border ms-1">Recoveries: <%= profile.recovery_count || 0 %></span>
+          </div>
+
+          <div class="small mb-3">
+            <div>Email: <strong><%= profile.is_email_verified ? 'Verified' : 'Unverified' %></strong></div>
+            <div>Phone: <strong><%= profile.is_phone_verified ? 'Verified' : 'Unverified' %></strong></div>
+            <div>Identity: <strong><%= profile.is_identity_verified ? 'Verified' : 'Not Verified' %></strong></div>
+          </div>
+
+          <% if ((typeof mailConfigured !== 'undefined' && !mailConfigured) || (typeof smsConfigured !== 'undefined' && !smsConfigured)) { %>
+            <div class="alert alert-warning small py-2 mb-3" role="note">
+              <strong>Local Dev Fallback:</strong>
+              <% if (!mailConfigured) { %>SMTP email is not configured (email codes are simulated locally). <% } %>
+              <% if (!smsConfigured) { %>SMS gateway is not configured (phone OTPs are simulated locally — no real SMS is sent).<% } %>
+            </div>
+          <% } %>
+
+          <form action="/profile/verify/request" method="POST" class="d-flex gap-2 flex-wrap mb-3">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" name="purpose" value="email_verify" class="btn btn-outline-primary btn-sm">
+              <%= (typeof mailConfigured !== 'undefined' && mailConfigured) ? 'Send Email OTP' : 'Simulate Email OTP' %>
+            </button>
+            <button type="submit" name="purpose" value="phone_otp" class="btn btn-outline-secondary btn-sm">
+              <%= (typeof smsConfigured !== 'undefined' && smsConfigured) ? 'Send SMS OTP' : 'Simulate Phone OTP' %>
+            </button>
+          </form>
+
+          <form action="/profile/verify/confirm" method="POST" class="border-top pt-3">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="mb-2">
+              <label for="otp-purpose" class="form-label small fw-semibold">Verify Channel</label>
+              <select id="otp-purpose" name="purpose" class="form-select form-select-sm">
+                <option value="email_verify">Email Verification Code</option>
+                <option value="phone_otp">Phone OTP Code</option>
+              </select>
+            </div>
+            <div class="input-group input-group-sm">
+              <input type="text" name="otp_code" class="form-control" inputmode="numeric" placeholder="6-digit OTP" maxlength="6" required>
+              <button type="submit" class="btn btn-lf-secondary">Confirm</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="lf-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 fw-bold mb-0"><%= t('profile.saved', 'Saved Watchlist') %> (<%= (typeof savedItems !== 'undefined' && savedItems) ? savedItems.length : 0 %>)</h2>
+            <a href="/saved" class="small">Manage All</a>
+          </div>
+          <% if (typeof savedItems === 'undefined' || !savedItems || savedItems.length === 0) { %>
+            <p class="small text-muted mb-0">No saved reports yet.</p>
+          <% } else { %>
+            <ul class="list-group list-group-flush small">
+              <% savedItems.slice(0, 4).forEach((s) => { %>
+                <li class="list-group-item px-0"><a href="/<%= s.report_type %>/<%= s.report_id %>" class="text-decoration-none fw-semibold"><%= s.item_name %></a> <span class="text-muted">(<%= s.case_id %>)</span></li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </div>
+
+        <div class="lf-card p-4">
+          <h2 class="h6 fw-bold mb-2">Blocked Users (<%= blockedUsers.length %>)</h2>
+          <% if (blockedUsers.length === 0) { %>
+            <p class="small text-muted mb-0">You have not blocked any users.</p>
+          <% } else { %>
+            <ul class="list-group list-group-flush small">
+              <% blockedUsers.forEach((b) => { %>
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                  <span><%= b.full_name %></span>
+                  <form action="/safety/unblock" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="blocked_user_id" value="<%= b.blocked_id %>">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Unblock</button>
+                  </form>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

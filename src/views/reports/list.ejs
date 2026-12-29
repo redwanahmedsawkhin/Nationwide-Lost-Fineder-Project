@@ -1,0 +1,110 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+      <div>
+        <h1 class="h2 fw-bold mb-1">
+          <%= reportType === 'lost' ? 'Lost Item Reports' : 'Found Item Reports' %>
+        </h1>
+        <p class="text-muted small mb-0">
+          <%= reportType === 'lost'
+            ? 'Browse active lost belongings reported across Bangladesh.'
+            : 'Browse found items safely — private identifying details are protected for ownership verification.' %>
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="/search?type=<%= reportType %>" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-sliders me-1" aria-hidden="true"></i>Advanced Filters
+        </a>
+        <a href="/items/<%= reportType %>/new" class="btn <%= reportType === 'lost' ? 'btn-lf-lost' : 'btn-lf-found' %> btn-sm">
+          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Report <%= reportType === 'lost' ? 'Lost' : 'Found' %> Item
+        </a>
+      </div>
+    </div>
+
+    <search>
+      <form action="/items/<%= reportType %>" method="GET" class="lf-card p-3 mb-4" data-bd-location-group>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label for="list-q" class="form-label small fw-semibold mb-1">Keywords / Case ID</label>
+            <input type="search" id="list-q" name="q" list="list-search-suggestions" data-search-suggest class="form-control form-control-sm" value="<%= filters.q || '' %>" placeholder="Phone, wallet, brand...">
+            <datalist id="list-search-suggestions"></datalist>
+          </div>
+          <div class="col-md-2">
+            <label for="list-cat" class="form-label small fw-semibold mb-1">Category</label>
+            <select id="list-cat" name="category_id" class="form-select form-select-sm">
+              <option value="">All Categories</option>
+              <% categories.forEach((c) => { %>
+                <option value="<%= c.id %>" <%= String(filters.category_id || '') === String(c.id) ? 'selected' : '' %>><%= c.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="list-div" class="form-label small fw-semibold mb-1">Division</label>
+            <select id="list-div" name="division_id" class="form-select form-select-sm" data-loc-division data-selected="<%= filters.division_id || '' %>">
+              <option value="">All Divisions</option>
+              <% divisions.forEach((d) => { %>
+                <option value="<%= d.id %>" <%= String(filters.division_id || '') === String(d.id) ? 'selected' : '' %>><%= d.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="list-dist" class="form-label small fw-semibold mb-1">District</label>
+            <select id="list-dist" name="district_id" class="form-select form-select-sm" data-loc-district data-selected="<%= filters.district_id || '' %>">
+              <option value="">All Districts</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="list-sort" class="form-label small fw-semibold mb-1">Sort By</label>
+            <select id="list-sort" name="sort" class="form-select form-select-sm">
+              <option value="newest" <%= filters.sort === 'newest' ? 'selected' : '' %>>Newest Posted</option>
+              <option value="event_desc" <%= filters.sort === 'event_desc' ? 'selected' : '' %>>Most Recent Date</option>
+              <option value="oldest" <%= filters.sort === 'oldest' ? 'selected' : '' %>>Oldest Posted</option>
+            </select>
+          </div>
+          <div class="col-md-1 d-grid">
+            <button type="submit" class="btn btn-lf-primary btn-sm">Filter</button>
+          </div>
+        </div>
+      </form>
+    </search>
+
+    <div class="d-flex justify-content-between align-items-center mb-3 small text-muted">
+      <span>Showing <strong><%= items.length %></strong> of <strong><%= pagination.total %></strong> report(s)</span>
+      <span>Page <%= pagination.page %> of <%= pagination.totalPages %></span>
+    </div>
+
+    <% if (items.length === 0) { %>
+      <div class="lf-card p-5 text-center">
+        <i class="bi bi-search fs-1 text-muted d-block mb-2" aria-hidden="true"></i>
+        <h2 class="h5 fw-bold">No matching reports found</h2>
+        <p class="small text-muted mb-3">Try broadening your location or keyword filters, or file a new report so our matching engine monitors future posts for you.</p>
+        <a href="/items/<%= reportType %>" class="btn btn-lf-outline btn-sm me-2">Reset Filters</a>
+        <a href="/items/<%= reportType %>/new" class="btn <%= reportType === 'lost' ? 'btn-lf-lost' : 'btn-lf-found' %> btn-sm">File a <%= reportType === 'lost' ? 'Lost' : 'Found' %> Report</a>
+      </div>
+    <% } else { %>
+      <div class="row g-4">
+        <% items.forEach((item) => { %>
+          <div class="col-md-6 col-lg-4">
+            <%- include('../partials/report-card', { item }) %>
+          </div>
+        <% }) %>
+      </div>
+
+      <% if (pagination.totalPages > 1) { %>
+        <nav class="mt-4" aria-label="Pagination">
+          <ul class="pagination justify-content-center">
+            <% for (let p = 1; p <= pagination.totalPages; p++) { %>
+              <li class="page-item <%= p === pagination.page ? 'active' : '' %>">
+                <a class="page-link" href="/<%= reportType %>?<%= new URLSearchParams({ ...filters, page: String(p) }).toString() %>"><%= p %></a>
+              </li>
+            <% } %>
+          </ul>
+        </nav>
+      <% } %>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

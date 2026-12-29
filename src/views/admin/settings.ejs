@@ -1,0 +1,167 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <h1 class="h3 fw-bold mb-3">Platform Settings, SMTP Diagnostics &amp; Audit Logs</h1>
+
+        <!-- SMTP Configuration Diagnostics Card -->
+        <div class="lf-card p-4 mb-4" id="smtp-diagnostics">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h2 class="h6 fw-bold mb-0"><i class="bi bi-envelope-check me-1" aria-hidden="true"></i>SMTP Configuration Diagnostics</h2>
+              <p class="small text-muted mb-0">Live status of Nodemailer SMTP configuration. Passwords, app passwords, and tokens are never shown.</p>
+            </div>
+            <span class="badge <%= smtpDiag.lastConnectionStatus === 'success' ? 'bg-success' : (smtpDiag.fullyConfigured ? 'bg-info text-dark' : 'bg-warning text-dark') %>">
+              <%= smtpDiag.lastConnectionStatus === 'success' ? 'SMTP Connected' : (smtpDiag.fullyConfigured ? 'Configured (Untested/Failed)' : 'Credentials Missing') %>
+            </span>
+          </div>
+
+          <div class="row g-2 small mb-3">
+            <div class="col-6 col-md-3">
+              <div class="border rounded p-2">
+                <div class="text-muted">SMTP_HOST configured</div>
+                <div class="fw-bold <%= smtpDiag.hostConfigured ? 'text-success' : 'text-danger' %>"><%= smtpDiag.hostConfigured ? 'YES' : 'NO' %></div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="border rounded p-2">
+                <div class="text-muted">SMTP_USER configured</div>
+                <div class="fw-bold <%= smtpDiag.userConfigured ? 'text-success' : 'text-danger' %>"><%= smtpDiag.userConfigured ? 'YES' : 'NO' %></div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="border rounded p-2">
+                <div class="text-muted">SMTP_PASS configured</div>
+                <div class="fw-bold <%= smtpDiag.passConfigured ? 'text-success' : 'text-danger' %>"><%= smtpDiag.passConfigured ? 'YES' : 'NO' %></div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="border rounded p-2">
+                <div class="text-muted">Nodemailer initialized</div>
+                <div class="fw-bold <%= smtpDiag.nodemailerInitialized ? 'text-success' : 'text-warning' %>"><%= smtpDiag.nodemailerInitialized ? 'YES' : 'NO' %></div>
+              </div>
+            </div>
+          </div>
+
+          <dl class="row small mb-3">
+            <dt class="col-sm-4 text-muted">SMTP_PORT</dt>
+            <dd class="col-sm-8 font-monospace"><%= smtpDiag.port %></dd>
+            <dt class="col-sm-4 text-muted">SMTP_SECURE</dt>
+            <dd class="col-sm-8 font-monospace"><%= smtpDiag.secure ? 'true' : 'false' %></dd>
+            <dt class="col-sm-4 text-muted">.env file path</dt>
+            <dd class="col-sm-8 font-monospace text-break">
+              <%= smtpDiag.envFilePath %>
+              <span class="badge ms-1 <%= smtpDiag.envFileExists ? 'bg-success' : 'bg-danger' %>"><%= smtpDiag.envFileExists ? 'FOUND' : 'MISSING' %></span>
+            </dd>
+            <dt class="col-sm-4 text-muted">SMTP Connection</dt>
+            <dd class="col-sm-8 fw-bold <%= smtpDiag.lastConnectionStatus === 'success' ? 'text-success' : (smtpDiag.lastConnectionStatus === 'failed' ? 'text-danger' : 'text-muted') %>">
+              <%= smtpDiag.lastConnectionStatus === 'success' ? 'SUCCESS' : (smtpDiag.lastConnectionStatus === 'failed' ? 'FAILED' : 'UNTESTED') %>
+            </dd>
+            <dt class="col-sm-4 text-muted">Last Delivery Attempt</dt>
+            <dd class="col-sm-8"><%= smtpDiag.lastDeliveryAttemptAt ? formatDateTime(smtpDiag.lastDeliveryAttemptAt) : 'None yet' %> (<%= smtpDiag.lastDeliveryStatus %>)</dd>
+            <dt class="col-sm-4 text-muted">Last Error (Sanitized)</dt>
+            <dd class="col-sm-8 <%= smtpDiag.lastErrorSanitized ? 'text-danger' : 'text-muted' %>"><%= smtpDiag.lastErrorSanitized || 'None' %></dd>
+          </dl>
+
+          <div class="row g-3 align-items-end pt-2 border-top">
+            <div class="col-md-4">
+              <form action="/admin/settings/smtp-test" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                  <i class="bi bi-plug me-1" aria-hidden="true"></i>Test SMTP Connection
+                </button>
+              </form>
+            </div>
+            <div class="col-md-8">
+              <form action="/admin/settings/smtp-send-test" method="POST" class="d-flex gap-2">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="email" name="test_email" class="form-control form-control-sm" required placeholder="Recipient email for live SMTP test..." aria-label="Test email recipient">
+                <button type="submit" class="btn btn-lf-primary btn-sm text-nowrap">
+                  <i class="bi bi-send me-1" aria-hidden="true"></i>Send Test Email
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="lf-card p-4 mb-4">
+          <h2 class="h6 fw-bold mb-3">Configurable Platform Settings</h2>
+          <% settings.forEach((s) => { %>
+            <form action="/admin/settings" method="POST" class="row g-2 align-items-center mb-3 pb-3 border-bottom">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="setting_key" value="<%= s.setting_key %>">
+              <div class="col-md-4">
+                <div class="fw-semibold font-monospace small"><%= s.setting_key %></div>
+                <div class="text-muted" style="font-size: 0.78rem;"><%= s.description || '' %></div>
+              </div>
+              <div class="col-md-6">
+                <input type="text" name="setting_value" class="form-control form-control-sm font-monospace" value="<%= s.setting_value %>">
+              </div>
+              <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Save</button>
+              </div>
+            </form>
+          <% }) %>
+        </div>
+
+        <% if (!isProd && typeof devOutbox !== 'undefined' && devOutbox.length > 0) { %>
+          <div class="lf-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 class="h6 fw-bold mb-0"><i class="bi bi-inbox me-1" aria-hidden="true"></i>Local Development Email Outbox (Simulated Preview Only)</h2>
+              <span class="badge bg-warning text-dark">Dev Mode</span>
+            </div>
+            <p class="small text-muted mb-3">Recorded locally when external SMTP is unavailable. No real external email was sent for these entries.</p>
+            <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Local development email outbox">
+              <table class="table table-sm small mb-0">
+                <thead><tr><th>Timestamp</th><th>To</th><th>Subject</th><th>Preview</th></tr></thead>
+                <tbody>
+                  <% devOutbox.forEach((m) => { %>
+                    <tr>
+                      <td class="text-nowrap"><%= formatDateTime(m.timestamp) %></td>
+                      <td class="font-monospace"><%= m.to %></td>
+                      <td class="fw-semibold"><%= m.subject %></td>
+                      <td class="text-muted"><%= m.preview %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        <% } %>
+
+        <div class="lf-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 fw-bold mb-0">Immutable Administrative &amp; Security Audit Logs (<%= auditLogs.length %>)</h2>
+            <span class="badge bg-secondary-subtle text-muted">Read-Only</span>
+          </div>
+          <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Full audit logs">
+            <table class="table table-sm small align-middle mb-0">
+              <thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Entity</th><th>Status</th><th>Reason / Details</th></tr></thead>
+              <tbody>
+                <% auditLogs.forEach((al) => { %>
+                  <tr>
+                    <td class="text-nowrap"><%= formatDateTime(al.created_at) %></td>
+                    <td><%= al.actor_name || 'System' %></td>
+                    <td class="font-monospace"><%= al.action %></td>
+                    <td><%= al.entity_type %> <%= al.entity_id ? `#${al.entity_id}` : '' %></td>
+                    <td>
+                      <span class="badge <%= al.status === 'failure' ? 'bg-danger' : 'bg-success' %>"><%= al.status || 'success' %></span>
+                    </td>
+                    <td class="text-muted" style="max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<%= al.reason || al.details_json || '' %>">
+                      <%= al.reason || al.details_json || '—' %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

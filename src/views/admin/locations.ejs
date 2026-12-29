@@ -1,0 +1,52 @@
+<%- include('../partials/header') %>
+
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3"><%- include('./_sidebar', { activeTab }) %></div>
+      <div class="col-lg-9">
+        <h1 class="h3 fw-bold mb-1">Bangladesh Location Hierarchy</h1>
+        <p class="small text-muted mb-4">All <strong><%= divisions.length %> Divisions</strong> and <strong><%= districts.length %> Districts</strong> backed by verified coordinates.</p>
+
+        <form action="/admin/locations/upazilas" method="POST" class="lf-card p-3 mb-4">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <h2 class="h6 fw-bold mb-2">Add Verified Upazila / Thana</h2>
+          <div class="row g-2">
+            <div class="col-md-4">
+              <select name="district_id" class="form-select form-select-sm" required>
+                <option value="">Select District</option>
+                <% districts.forEach((d) => { %>
+                  <option value="<%= d.id %>"><%= d.division_name %> &rarr; <%= d.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-3"><input type="text" name="name" class="form-control form-control-sm" placeholder="Upazila Name" required></div>
+            <div class="col-md-3"><input type="text" name="name_bn" class="form-control form-control-sm" placeholder="উপজেলা (বাংলা)"></div>
+            <div class="col-md-2 d-grid"><button type="submit" class="btn btn-lf-primary btn-sm">Add</button></div>
+          </div>
+        </form>
+
+        <div class="lf-card p-3">
+          <div class="lf-table-wrapper" tabindex="0" role="region" aria-label="Bangladesh Districts">
+            <table class="table table-sm align-middle small mb-0">
+              <thead><tr><th>Division</th><th>District</th><th>Bangla</th><th>Upazilas</th><th>Coordinates</th></tr></thead>
+              <tbody>
+                <% districts.forEach((d) => { %>
+                  <tr>
+                    <td><%= d.division_name %></td>
+                    <td class="fw-semibold"><%= d.name %></td>
+                    <td><%= d.name_bn || '—' %></td>
+                    <td><%= d.upazila_count %></td>
+                    <td class="font-monospace text-muted"><%= d.latitude %>, <%= d.longitude %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>
