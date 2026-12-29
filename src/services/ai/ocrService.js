@@ -2,7 +2,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const sharp = require('sharp');
+let sharp = null;
+try {
+  sharp = require('sharp');
+} catch (_) {
+  sharp = null;
+}
 const aiConfig = require('../../config/ai');
 const privacyService = require('../privacyService');
 const modelManager = require('./modelManager');
@@ -139,6 +144,17 @@ async function extractTextFromPublicImage(filePath, { originalName = '', storage
       languagesUsed: [],
       redactedCount: 0,
       reason: 'Local Tesseract language files (eng.traineddata / ben.traineddata) are not installed in storage/ai-models/tessdata.'
+    };
+  }
+
+  if (!sharp) {
+    return {
+      status: 'failed',
+      text: '',
+      confidence: 0,
+      languagesUsed: [],
+      redactedCount: 0,
+      reason: 'Image processing module (sharp) is unavailable in this runtime.'
     };
   }
 

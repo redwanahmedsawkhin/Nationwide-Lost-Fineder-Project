@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index.js"
+    }
+  ],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{src/views/**,src/public/**,database/migrations/**}",
+      "excludeFiles": "{storage/**,backups/**,presentation/**,project-report/**,docs/**,tests/**,node_modules/onnxruntime-node/**,node_modules/onnxruntime-web/**,node_modules/@huggingface/**,node_modules/tesseract.js-core/**}"
+    }
+  }
+}

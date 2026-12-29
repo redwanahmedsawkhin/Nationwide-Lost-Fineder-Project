@@ -13,11 +13,15 @@ class DatabaseSessionStore extends session.Store {
     super();
     this.ttlSeconds = options.ttlSeconds || Math.floor(env.session.cookieMaxAgeMs / 1000);
     this.cleanupIntervalMs = options.cleanupIntervalMs || 15 * 60 * 1000;
-    this._timer = setInterval(() => {
-      this.clearExpired().catch(() => {});
-    }, this.cleanupIntervalMs);
-    if (this._timer.unref) {
-      this._timer.unref();
+    this._timer = null;
+    // Skip background polling timers in serverless containers (Vercel freezes idle instances between requests)
+    if (!env.isServerless) {
+      this._timer = setInterval(() => {
+        this.clearExpired().catch(() => {});
+      }, this.cleanupIntervalMs);
+      if (this._timer.unref) {
+        this._timer.unref();
+      }
     }
   }
 
@@ -52,12 +56,17 @@ class DatabaseSessionStore extends session.Store {
   set(sid, sess, callback = () => {}) {
     const expires = this._calcExpires(sess);
     const data = JSON.stringify(sess);
-    const sql =
-      db.getActiveClient() === 'sqlite'
-        ? 'INSERT INTO sessions (session_id, expires, data) VALUES (?, ?, ?) ON CONFLICT(session_id) DO UPDATE SET expires = excluded.expires, data = excluded.data, updated_at = CURRENT_TIMESTAMP'
-        : 'INSERT INTO sessions (session_id, expires, data) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE expires = VALUES(expires), data = VALUES(data)';
+    const isSqlite = (db.getActiveClient() || env.db.client) === 'sqlite';
+    const sql = isSqlite
+      ? 'INSERT INTO sessions (session_id, expires, data) VALUES (?, ?, ?) ON CONFLICT(session_id) DO UPDATE SET expires = excluded.expires, data = excluded.data, updated_at = CURRENT_TIMESTAMP'
+      : 'INSERT INTO sessions (session_id, expires, data) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE expires = VALUES(expires), data = VALUES(data)';
     db.execute(sql, [sid, expires, data])
-      .then(() => callback(null))
+      .then(() => {
+        if (env.isServerless && Math.random() < 0.02) {
+          this.clearExpired().catch(() => {});
+        }
+        return callback(null);
+      })
       .catch((err) => callback(err));
   }
 

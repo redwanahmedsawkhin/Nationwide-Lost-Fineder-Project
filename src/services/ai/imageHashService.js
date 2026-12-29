@@ -3,7 +3,12 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const sharp = require('sharp');
+let sharp = null;
+try {
+  sharp = require('sharp');
+} catch (_) {
+  sharp = null;
+}
 const db = require('../../config/database');
 const env = require('../../config/environment');
 const aiConfig = require('../../config/ai');
@@ -54,6 +59,9 @@ function computeFileSha256(filePath) {
  * NOTE: pHash detects exact/near-duplicate photographs, NOT two different photos of the same physical object.
  */
 async function computePerceptualHashFromFile(filePath) {
+  if (!sharp) {
+    throw new Error('Image processing module (sharp) is unavailable in this runtime.');
+  }
   const cfg = aiConfig.getEnvAiDefaults();
   if (!filePath || !fs.existsSync(filePath)) {
     throw new Error('Image file not found on local disk.');

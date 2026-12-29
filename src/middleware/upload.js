@@ -51,11 +51,17 @@ function hasValidMagicBytes(filePath, mimeType) {
 }
 
 function createDiskStorage(targetDir) {
-  ensureDir(targetDir);
+  // NEVER call fs.mkdirSync() synchronously at module import time:
+  // Vercel Serverless Functions run on a read-only deployment root (/var/task).
+  // Directories are created lazily on actual file upload inside Multer's destination callback.
   return multer.diskStorage({
     destination: (_req, _file, cb) => {
-      ensureDir(targetDir);
-      cb(null, targetDir);
+      try {
+        ensureDir(targetDir);
+        cb(null, targetDir);
+      } catch (err) {
+        cb(err);
+      }
     },
     filename: (_req, file, cb) => {
       const ext = MIME_TO_EXT[file.mimetype] || '.bin';
@@ -83,9 +89,13 @@ const publicImageUpload = multer({
 const foundReportUpload = multer({
   storage: multer.diskStorage({
     destination: (_req, file, cb) => {
-      const dir = file.fieldname === 'private_images' ? env.uploads.privateDir : env.uploads.publicDir;
-      ensureDir(dir);
-      cb(null, dir);
+      try {
+        const dir = file.fieldname === 'private_images' ? env.uploads.privateDir : env.uploads.publicDir;
+        ensureDir(dir);
+        cb(null, dir);
+      } catch (err) {
+        cb(err);
+      }
     },
     filename: (_req, file, cb) => {
       const ext = MIME_TO_EXT[file.mimetype] || '.bin';

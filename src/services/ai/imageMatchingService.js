@@ -1,7 +1,12 @@
 'use strict';
 
 const fs = require('fs');
-const sharp = require('sharp');
+let sharp = null;
+try {
+  sharp = require('sharp');
+} catch (_) {
+  sharp = null;
+}
 const db = require('../../config/database');
 const aiConfig = require('../../config/ai');
 const modelManager = require('./modelManager');
@@ -13,6 +18,9 @@ const { cosineSimilarity } = require('./textMatchingService');
  * Strictly validates image integrity via sharp first, and NEVER downloads remote models.
  */
 async function generateImageEmbeddingFromFile(filePath) {
+  if (!sharp) {
+    return { available: false, reason: 'sharp_unavailable', vector: null, dimensions: 0, modelName: null, latencyMs: 0 };
+  }
   const cfg = aiConfig.getEnvAiDefaults();
   if (!filePath || !fs.existsSync(filePath)) {
     return { available: false, reason: 'file_missing', vector: null, dimensions: 0, modelName: null, latencyMs: 0 };

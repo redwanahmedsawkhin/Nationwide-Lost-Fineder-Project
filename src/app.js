@@ -7,7 +7,7 @@ const env = require('./config/environment');
 const sessionMiddleware = require('./config/session');
 const { attachCsrfToken, verifyCsrf } = require('./middleware/csrf');
 const { attachUserToLocals } = require('./middleware/auth');
-const { attachI18n } = require('./config/i18n');
+const { attachI18n, translate } = require('./config/i18n');
 const { notFoundHandler, globalErrorHandler } = require('./middleware/errorHandler');
 
 const indexRoutes = require('./routes/index');
@@ -69,7 +69,54 @@ function createApp() {
   );
 
   // Static public assets ONLY (private files are stored outside src/public in storage/private)
-  app.use(express.static(path.join(__dirname, 'public')));
+  const publicStaticDir = path.join(__dirname, 'public');
+  app.use(express.static(publicStaticDir, { maxAge: env.isProd ? '1h' : 0 }));
+
+  // In serverless environments (Vercel /tmp), also serve newly uploaded public photos from the writable upload dir
+  const defaultPublicUploadsDir = path.resolve(publicStaticDir, 'uploads', 'public');
+  if (path.resolve(env.uploads.publicDir) !== defaultPublicUploadsDir) {
+    app.use('/uploads/public', express.static(env.uploads.publicDir, { maxAge: 0 }));
+  }
+
+  // Fallback for favicon requests if static files are ever absent (prevents hitting DB/session middleware)
+  app.get(['/favicon.ico', '/favicon.png'], (_req, res) => res.status(204).end());
+
+  // Health checks BEFORE session/DB-dependent middleware so /health & /api/health always respond cleanly
+  const healthHandler = async (_req, res) => {
+    const db = require('./config/database');
+    const health = await db.checkHealth();
+    const statusCode = health.connected ? 200 : 503;
+    return res.status(statusCode).json({
+      status: health.connected ? 'ok' : 'degraded',
+      service: 'lostfinder-bangladesh',
+      runtime: env.isVercel ? 'vercel-serverless' : (env.isServerless ? 'serverless' : 'node-server'),
+      database: {
+        connected: health.connected,
+        engine: health.engine,
+        latencyMs: health.latencyMs
+      },
+      timestamp: new Date().toISOString()
+    });
+  };
+  app.get('/api/health', healthHandler);
+  app.get('/health', healthHandler);
+
+  // Safe default template locals before session middleware so error pages never fail if session/DB errors occur
+  app.use((req, res, next) => {
+    res.locals.currentUser = null;
+    res.locals.unreadNotifications = 0;
+    res.locals.currentPath = req.path;
+    res.locals.isAdminUser = false;
+    res.locals.isSuperAdminUser = false;
+    res.locals.isStaffUser = false;
+    res.locals.flash = null;
+    res.locals.csrfToken = '';
+    res.locals.lang = 'en';
+    res.locals.t = (key, fallback) => translate('en', key, fallback);
+    res.locals.isDemoMode = env.isDemoModeEnabled();
+    res.locals.realtimeEnabled = !env.isServerless;
+    return next();
+  });
 
   // Body parsing
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
@@ -102,6 +149,7 @@ function createApp() {
   // View helpers
   app.locals.appName = env.appName;
   app.locals.isProd = env.isProd;
+  app.locals.realtimeEnabled = !env.isServerless;
   app.locals.formatDate = (val) => {
     if (!val) return '—';
     const d = new Date(val);
@@ -152,25 +200,6 @@ function createApp() {
     String(status || '')
       .replace(/_/g, ' ')
       .replace(/\b\w/g, (c) => c.toUpperCase());
-
-  // Health checks (live DB ping without exposing credentials or infrastructure secrets)
-  const healthHandler = async (_req, res) => {
-    const db = require('./config/database');
-    const health = await db.checkHealth();
-    const statusCode = health.connected ? 200 : 503;
-    return res.status(statusCode).json({
-      status: health.connected ? 'ok' : 'degraded',
-      service: 'lostfinder-bangladesh',
-      database: {
-        connected: health.connected,
-        engine: health.engine,
-        latencyMs: health.latencyMs
-      },
-      timestamp: new Date().toISOString()
-    });
-  };
-  app.get('/api/health', healthHandler);
-  app.get('/health', healthHandler);
 
   // Mount routes
   app.use('/', indexRoutes);

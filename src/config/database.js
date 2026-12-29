@@ -8,6 +8,29 @@ const env = require('./environment');
 let activeClient = null; // 'mysql' | 'sqlite'
 let mysqlPool = null;
 let sqliteDb = null;
+let initPromise = null;
+
+function buildMysqlSslConfig(dbCfg = env.db) {
+  if (!dbCfg.ssl) return undefined;
+  const sslConfig = {
+    rejectUnauthorized: dbCfg.sslRejectUnauthorized !== false
+  };
+  if (dbCfg.sslCa) {
+    sslConfig.ca = dbCfg.sslCa;
+  }
+  return sslConfig;
+}
+
+function sanitizeDbError(err) {
+  const raw = String((err && err.message) || err || 'Database error');
+  let safe = raw;
+  for (const secret of [env.db.password, process.env.DATABASE_URL, process.env.MYSQL_URL]) {
+    if (secret && String(secret).length >= 3) {
+      safe = safe.split(String(secret)).join('[REDACTED]');
+    }
+  }
+  return safe.slice(0, 320);
+}
 
 function validateIdentifier(name) {
   if (!/^[a-zA-Z0-9_]+$/.test(String(name || ''))) {
@@ -77,11 +100,14 @@ function initSqlite(customPath) {
  */
 async function ensureMysqlDatabaseExists(dbName = env.db.database) {
   const safeName = validateIdentifier(dbName);
+  const ssl = buildMysqlSslConfig(env.db);
   const conn = await mysql.createConnection({
     host: env.db.host,
     port: env.db.port,
     user: env.db.user,
-    password: env.db.password
+    password: env.db.password,
+    connectTimeout: env.db.connectTimeoutMs,
+    ...(ssl ? { ssl } : {})
   });
   try {
     await conn.query(
@@ -92,7 +118,7 @@ async function ensureMysqlDatabaseExists(dbName = env.db.database) {
   }
 }
 
-async function initDatabase(options = {}) {
+async function initDatabaseInternal(options = {}) {
   if (activeClient && !options.forceReinit) {
     return activeClient;
   }
@@ -105,12 +131,17 @@ async function initDatabase(options = {}) {
   const targetDbName = options.database || env.db.database;
 
   if (requested === 'sqlite') {
+    if (env.isProd || env.isServerless) {
+      throw new Error('SQLite database adapter is disabled in production/serverless environments. Configure a cloud MySQL database.');
+    }
     initSqlite(options.sqlitePath);
     return activeClient;
   }
 
+  const ssl = buildMysqlSslConfig(env.db);
+
   try {
-    if (options.ensureDatabase) {
+    if (options.ensureDatabase && !env.isServerless) {
       await ensureMysqlDatabaseExists(targetDbName);
     }
 
@@ -123,8 +154,12 @@ async function initDatabase(options = {}) {
       waitForConnections: true,
       connectionLimit: env.db.connectionLimit,
       queueLimit: 0,
+      connectTimeout: env.db.connectTimeoutMs,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 10000,
       timezone: 'Z',
-      dateStrings: true
+      dateStrings: true,
+      ...(ssl ? { ssl } : {})
     });
     const conn = await mysqlPool.getConnection();
     await conn.ping();
@@ -132,11 +167,11 @@ async function initDatabase(options = {}) {
     activeClient = 'mysql';
     return activeClient;
   } catch (err) {
-    // If database itself does not exist yet and caller didn't explicitly disable creation, attempt safe create once
-    if (err.code === 'ER_BAD_DB_ERROR' && !options._retriedCreate) {
+    // If database itself does not exist yet on local/VPS MySQL, attempt safe create once
+    if (err.code === 'ER_BAD_DB_ERROR' && !env.isServerless && !options._retriedCreate) {
       try {
         await ensureMysqlDatabaseExists(targetDbName);
-        return initDatabase({ ...options, ensureDatabase: false, _retriedCreate: true, forceReinit: true });
+        return initDatabaseInternal({ ...options, ensureDatabase: false, _retriedCreate: true, forceReinit: true });
       } catch (_) {
         // fall through to normal error handling
       }
@@ -147,14 +182,34 @@ async function initDatabase(options = {}) {
       mysqlPool = null;
     }
 
-    if (!env.isProd && env.db.autoFallback && options.allowFallback !== false) {
+    if (!env.isProd && !env.isServerless && env.db.autoFallback && options.allowFallback !== false) {
       if (!env.isTest) {
-        console.warn(`[DB] MySQL unavailable (${err.code || err.message}). Falling back to relational SQLite dev adapter at ${env.db.sqlitePath}`);
+        console.warn(`[DB] MySQL unavailable (${err.code || sanitizeDbError(err)}). Falling back to relational SQLite dev adapter at ${env.db.sqlitePath}`);
       }
       initSqlite(options.sqlitePath);
       return activeClient;
     }
     throw err;
+  }
+}
+
+async function initDatabase(options = {}) {
+  if (activeClient && !options.forceReinit) {
+    return activeClient;
+  }
+  if (!options.forceReinit && initPromise) {
+    return initPromise;
+  }
+  const promise = initDatabaseInternal(options);
+  if (!options.forceReinit) {
+    initPromise = promise;
+  }
+  try {
+    return await promise;
+  } finally {
+    if (initPromise === promise) {
+      initPromise = null;
+    }
   }
 }
 
@@ -293,6 +348,7 @@ function getActiveClient() {
 }
 
 async function closeDatabase() {
+  initPromise = null;
   if (mysqlPool) {
     await mysqlPool.end().catch(() => {});
     mysqlPool = null;
@@ -314,5 +370,7 @@ module.exports = {
   transaction,
   checkHealth,
   getActiveClient,
-  closeDatabase
+  closeDatabase,
+  sanitizeDbError,
+  buildMysqlSslConfig
 };

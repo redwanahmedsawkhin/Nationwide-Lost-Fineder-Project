@@ -28,6 +28,10 @@ const SMTP_KEYS = [
  * `forceReloadSmtp` is true, refreshes SMTP_* keys directly from disk.
  */
 function loadRootEnv({ forceReloadSmtp = false } = {}) {
+  // Never load local .env files inside Vercel Serverless runtime (use Vercel Project Environment Variables)
+  if (process.env.VERCEL === '1' || process.env.VERCEL === 'true') {
+    return { envFilePath: ENV_FILE_PATH, exists: false, loadedKeys: 0 };
+  }
   const exists = fs.existsSync(ENV_FILE_PATH);
   if (!exists) {
     return { envFilePath: ENV_FILE_PATH, exists: false, loadedKeys: 0 };

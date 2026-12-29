@@ -1,0 +1,32 @@
+# Local runtime artifacts, encrypted backups, and large offline ONNX/OCR models
+storage/
+backups/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sql.gz
+*.sql.gz.enc
+*.backup.json
+
+# Local environment secrets (configure in Vercel Project Settings -> Environment Variables)
+.env
+.env.local
+.env.*.local
+
+# Non-runtime documentation, presentations, reports, and automated tests
+presentation/
+project-report/
+docs/
+tests/
+coverage/
+
+# Local uploaded user files (keep .gitkeep)
+src/public/uploads/public/*
+!src/public/uploads/public/.gitkeep
+
+# Logs and OS metadata
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

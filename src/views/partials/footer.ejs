@@ -71,7 +71,7 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <% if (currentUser) { %>
+  <% if (currentUser && (typeof realtimeEnabled === 'undefined' || realtimeEnabled)) { %>
     <script src="/socket.io/socket.io.js"></script>
   <% } %>
   <% if (typeof includeLeaflet !== 'undefined' && includeLeaflet) { %>

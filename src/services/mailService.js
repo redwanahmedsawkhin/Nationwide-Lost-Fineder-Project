@@ -9,7 +9,7 @@ const { getSmtpConfig, loadRootEnv } = require('../config/smtp');
 const DEV_OUTBOX_PATH = path.resolve(env.rootDir, 'storage', 'dev-email-outbox.json');
 
 function appendDevOutboxEntry(entry) {
-  if (env.isProd || process.env.NODE_ENV === 'production') return;
+  if (env.isProd || env.isServerless || process.env.NODE_ENV === 'production') return;
   try {
     const dir = path.dirname(DEV_OUTBOX_PATH);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -33,7 +33,7 @@ function appendDevOutboxEntry(entry) {
 }
 
 function getDevOutboxEntries(limit = 20) {
-  if (env.isProd || process.env.NODE_ENV === 'production') return [];
+  if (env.isProd || env.isServerless || process.env.NODE_ENV === 'production') return [];
   try {
     if (!fs.existsSync(DEV_OUTBOX_PATH)) return [];
     const parsed = JSON.parse(fs.readFileSync(DEV_OUTBOX_PATH, 'utf8'));
